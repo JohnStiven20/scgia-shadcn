@@ -12,6 +12,7 @@ import { vehicleModelApi } from "@/features/fleet/api/apiVehicleModel"
 import { workerApi } from "@/features/employees/worker/api/workerApi"
 import { workerContractApi } from "@/features/employees/worker/api/workerContractApi"
 import { workerDocumentApi } from "@/features/employees/worker/api/workerDocumentApi"
+import { workerSettingApi } from "@/features/employees/worker/api/workerSettingsApi"
 import { traceabilityApi } from "@/features/inventory/traceability/api/traceabilityApi"
 import { modelsApi } from "@/features/inventory/api/modelsApi"
 import { genericItemApi } from "@/features/inventory/api/generic-items.service"
@@ -31,6 +32,7 @@ import { authorizationCatalogApi } from "@/features/admin/roles/api/authorizatio
 import { accountRoleApi } from "@/features/api/accountRoleApi"
 import { accountSettingApi } from "@/features/api/accountSettingApi"
 import { rolePermissionApi } from "@/features/api/rolePermissionApi"
+import { warehouseApi } from "@/features/api/warehouseApi"
 import { providerInventory } from "@/features/inventory/api/provider.inventory.ts"
 import { orangeProductionApi } from "../features/inventory/production/api/productionOrangeApi"
 import { assignedMaterialApi } from "@/features/inventory/assigned-material/api/AssignedMaterialApi"
@@ -53,6 +55,7 @@ export const store = configureStore({
     [workerApi.reducerPath]: workerApi.reducer,
     [workerContractApi.reducerPath]: workerContractApi.reducer,
     [workerDocumentApi.reducerPath]: workerDocumentApi.reducer,
+    [workerSettingApi.reducerPath]: workerSettingApi.reducer,
     [traceabilityApi.reducerPath]: traceabilityApi.reducer,
     [modelsApi.reducerPath]: modelsApi.reducer,
     [genericItemApi.reducerPath]: genericItemApi.reducer,
@@ -74,6 +77,7 @@ export const store = configureStore({
     [accountRoleApi.reducerPath]: accountRoleApi.reducer,
     [accountSettingApi.reducerPath]: accountSettingApi.reducer,
     [rolePermissionApi.reducerPath]: rolePermissionApi.reducer,
+    [warehouseApi.reducerPath]: warehouseApi.reducer,
     [providerInventory.reducerPath]: providerInventory.reducer,
     [orangeProductionApi.reducerPath]: orangeProductionApi.reducer,
     [assignedMaterialApi.reducerPath]: assignedMaterialApi.reducer,
@@ -100,6 +104,7 @@ export const store = configureStore({
       .concat(workerApi.middleware)
       .concat(workerContractApi.middleware)
       .concat(workerDocumentApi.middleware)
+      .concat(workerSettingApi.middleware)
       .concat(traceabilityApi.middleware)
       .concat(modelsApi.middleware)
       .concat(genericItemApi.middleware)
@@ -118,7 +123,8 @@ export const store = configureStore({
       .concat(authorizationCatalogApi.middleware)
       .concat(accountRoleApi.middleware)
       .concat(accountSettingApi.middleware)
-      .concat(rolePermissionApi.middleware),
+      .concat(rolePermissionApi.middleware)
+      .concat(warehouseApi.middleware),
 })
 
 export type RootState = ReturnType<typeof store.getState>

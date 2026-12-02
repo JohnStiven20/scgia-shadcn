@@ -49,7 +49,7 @@ export interface ExitTelecommunicationsItemsRequest {
 export interface AssignmentGenericItemRequest {
   telecommunicationGenericItemId: number
   quantity: number
-  identifierId: number
+  identifierId: number | null
   imageKeys: string[]
 }
 

@@ -963,13 +963,6 @@ export function ReturnPage() {
     )
 
     for (const source of selectedItems) {
-      if (source.identifierId === null) {
-        notifications.error(
-          "Uno de los consumibles no contiene un identificador válido."
-        )
-        return
-      }
-
       const incompatibleLine = draftRef.current.genericItems.find(
         (item) =>
           item.telecommunicationGenericItemId ===
@@ -1025,7 +1018,7 @@ export function ReturnPage() {
             source.telecommunicationGenericItemId,
           modelId: activeModel.model.modelId,
           modelName: activeModel.model.modelName,
-          identifierId: source.identifierId!,
+          identifierId: source.identifierId,
           identifierCode: source.identifierCode,
           quantity: addedQuantity,
           assignedQuantity: Math.max(0, source.quantity ?? 0),
@@ -1515,11 +1508,12 @@ export function ReturnPage() {
                     type="button"
                     variant={category === "GENERIC" ? "default" : "outline"}
                     className="w-full"
-                    disabled
-                    title="La gestión de consumibles estará disponible próximamente."
                     onClick={() => selectCategory("GENERIC")}
                   >
-                    <Package /> Consumibles (próximamente)
+                    <Package /> Consumibles ({genericModels.reduce(
+                      (total, option) => total + option.model.quantity,
+                      0
+                    )})
                   </Button>
                 </div>
               )}

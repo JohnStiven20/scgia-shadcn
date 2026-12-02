@@ -55,7 +55,7 @@ export function WorkOrderOperatorSelectionPage() {
   return (
     <section className="flex flex-col gap-6 py-2 sm:py-4" aria-labelledby="work-order-title">
       <header className="max-w-3xl">
-        <h1 id="work-order-title" className="text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
+        <h1 id="work-order-title" className="tex+t-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
           Selecciona un proveedor
         </h1>
         <p className="mt-3 max-w-3xl text-base leading-6 text-muted-foreground">

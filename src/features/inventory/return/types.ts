@@ -29,7 +29,7 @@ export interface ReturnGenericDraftItem {
   telecommunicationGenericItemId: number
   modelId: number
   modelName: string
-  identifierId: number
+  identifierId: number | null
   identifierCode: string | null
   quantity: number
   assignedQuantity: number
