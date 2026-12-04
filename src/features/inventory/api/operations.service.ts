@@ -4,8 +4,8 @@ import { createApi } from "@reduxjs/toolkit/query/react"
 const OPERATION_BASE_URL = "/telecommunication-item"
 
 export interface RegisterGenericEntryItemRequest {
+  modelId: number
   quantity: number
-  telecommunicationGenericId: number
   identifierId: number
 }
 

@@ -1,5 +1,6 @@
 import {
   ArrowDownToLine,
+  ArrowRightLeft,
   ArrowUpFromLine,
   ClipboardCheck,
   CircleHelp,
@@ -52,10 +53,10 @@ export const traceabilityEventStyles: Record<
     iconClassName: "bg-violet-100 text-violet-700",
   },
   TRANSFER: {
-    label: "Instalación",
-    icon: Wrench,
-    badgeClassName: "border-violet-200 bg-violet-50 text-violet-700",
-    iconClassName: "bg-violet-100 text-violet-700",
+    label: "Transferencia",
+    icon: ArrowRightLeft,
+    badgeClassName: "border-cyan-200 bg-cyan-50 text-cyan-700",
+    iconClassName: "bg-cyan-100 text-cyan-700",
   },
 }
 

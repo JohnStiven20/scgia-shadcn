@@ -86,7 +86,6 @@ type ProductType = "SPECIFIC" | "GENERIC"
 type FlowModel = {
   modelId: number
   name: string
-  genericItemId?: number
 }
 
 function createTemporaryId() {
@@ -339,16 +338,7 @@ function ProductTypeSelector({
 function buildRegisterEntryRequest(
   specificItems: SpecificEntryDraftItem[],
   genericItems: GenericEntryDraftItem[]
-): RegisterTelecommunicationsItemsRequest | null {
-  const validGenericItems = genericItems.filter(
-    (
-      item
-    ): item is GenericEntryDraftItem & {
-      telecommunicationGenericItemId: number
-    } => item.telecommunicationGenericItemId !== null
-  )
-
-  if (validGenericItems.length !== genericItems.length) return null
+): RegisterTelecommunicationsItemsRequest {
 
   const specificItemsByModel = new Map<
     number,
@@ -378,9 +368,9 @@ function buildRegisterEntryRequest(
   })
 
   return {
-    genericItems: validGenericItems.map((item) => ({
+    genericItems: genericItems.map((item) => ({
+      modelId: item.modelId,
       quantity: item.quantity,
-      telecommunicationGenericId: item.telecommunicationGenericItemId,
       identifierId: item.identifierId,
     })),
     specificItems: Array.from(specificItemsByModel, ([modelId, identifiers]) => ({
@@ -571,7 +561,6 @@ export const EntryPage = () => {
     (model) => ({
       modelId: model.id,
       name: model.name,
-      genericItemId: model.telecommunicationGenericItemId,
     })
   )
 
@@ -853,12 +842,6 @@ export const EntryPage = () => {
       !selectedIdentifier
     )
       return
-    if (selectedModel.genericItemId === undefined) {
-      notifications.error(
-        "El producto genérico no tiene un identificador asociado."
-      )
-      return
-    }
     if (!Number.isInteger(genericQuantity) || genericQuantity < 1) {
       notifications.error(
         "La cantidad debe ser un número entero mayor que cero."
@@ -869,8 +852,7 @@ export const EntryPage = () => {
     const existingIndex = genericItemsRef.current.findIndex(
       (item) =>
         item.modelId === selectedModel.modelId &&
-        item.identifierId === selectedIdentifier.id &&
-        item.telecommunicationGenericItemId === selectedModel.genericItemId
+        item.identifierId === selectedIdentifier.id
     )
     if (existingIndex >= 0) {
       replaceGenericItems(
@@ -888,7 +870,7 @@ export const EntryPage = () => {
           providerId: selectedProviderId,
           modelId: selectedModel.modelId,
           identifierId: selectedIdentifier.id,
-          telecommunicationGenericItemId: selectedModel.genericItemId,
+          telecommunicationGenericItemId: null,
           model: selectedModel.name,
           provider: selectedProviderName,
           identifier: selectedIdentifier.code,
@@ -927,13 +909,6 @@ export const EntryPage = () => {
       specificItemsRef.current,
       genericItemsRef.current
     )
-
-    if (!request) {
-      notifications.error(
-        "Uno de los productos genéricos no tiene un inventario asociado."
-      )
-      return
-    }
 
     try {
       await registerEntry(request).unwrap()
