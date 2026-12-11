@@ -303,7 +303,7 @@ export function ProductsPage() {
   const specificRows = warehouseId
     ? specificProducts.map((product) => ({
         ...toSpecificProductRow(product),
-        modelName: modelNames.get(product.id) ?? product.modelName,
+        modelName: modelNames.get(product.modelId) ?? product.modelName,
       }))
     : specificProducts.map(toSpecificProductRow)
   const consumableRows = models

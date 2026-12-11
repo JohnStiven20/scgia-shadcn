@@ -10,6 +10,7 @@ export const workOrderStatusLabels: Record<WorkOrderStatus, string> = {
   PROGRESSING: "En progreso",
   BLOCKED: "Bloqueado",
   FINISHED: "Finalizado",
+  CANCELLED: "Cancelado",
 }
 
 export function normalizeWorkOrderStatus(
