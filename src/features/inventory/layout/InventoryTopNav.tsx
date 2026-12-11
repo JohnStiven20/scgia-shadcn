@@ -46,6 +46,9 @@ export function InventoryTopNav() {
   const canViewAssignedMaterial = hasPermission(
     INVENTORY_PERMISSIONS.ASSIGNED_MATERIAL_VIEW
   )
+  const canViewWorkOrders = hasPermission(
+    INVENTORY_PERMISSIONS.WORK_ORDER_VIEW
+  )
   const canViewOperations =
     canCreateEntry || canCreateExit || canCreateReturn || canCreateAssignment
 
@@ -123,13 +126,15 @@ export function InventoryTopNav() {
             Trazabilidad
           </Button>
         ) : null}
-        <Button
-          variant="ghost"
-          onClick={() => navigate("/inventory/work-orders/new")}
-        >
-          <ClipboardList />
-          Ordenes de trabajo
-        </Button>
+        {canViewWorkOrders ? (
+          <Button
+            variant="ghost"
+            onClick={() => navigate("/inventory/work-orders/new")}
+          >
+            <ClipboardList />
+            Ordenes de trabajo
+          </Button>
+        ) : null}
         {canViewProduction ? (
           <Button
             variant="ghost"

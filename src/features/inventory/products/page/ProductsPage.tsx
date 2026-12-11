@@ -47,6 +47,7 @@ import { useGetModelCatalogQuery } from "../../api/modelsApi"
 import { useLazyGetTelecommunicationSpecificItemHistoryQuery } from "../../api/telecommunicationSpecificItemHistoryApi"
 import { useInventoryScanner } from "../../entry/hooks/useInventoryScanner"
 import { ProductUnitDetail } from "../components/ProductUnitDetail"
+import { WarehouseModelAvailabilityDistribution } from "../components/WarehouseModelAvailabilityDistribution"
 import { extractUnitCode } from "../components/productUnitHistory"
 
 type ProductTableRow = {
@@ -412,6 +413,8 @@ export function ProductsPage() {
           />
         </TabsContent>
       </Tabs>
+
+      <WarehouseModelAvailabilityDistribution warehouseId={warehouseId} />
 
       <Dialog
         open={scannerDialogOpen}

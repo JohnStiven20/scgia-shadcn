@@ -43,6 +43,7 @@ import { assignedMaterialApi } from "@/features/inventory/assigned-material/api/
 import { movistarWorkOrderApi } from "@/features/inventory/workorder/movistar/list/api/workOrderListApi"
 import { movistarWorkOrderDetailApi } from "@/features/inventory/workorder/movistar/detail/api/workOrderDetailApi"
 import { webWorkOrderApi } from "@/features/inventory/workorder/api/webWorkOrderApi"
+import { specificModelAvailabilityDistributionApi } from "@/features/inventory/api/specificModelAvailabilityDistributionApi"
 
 export const store = configureStore({
   reducer: {
@@ -92,6 +93,8 @@ export const store = configureStore({
     [movistarWorkOrderApi.reducerPath]: movistarWorkOrderApi.reducer,
     [movistarWorkOrderDetailApi.reducerPath]: movistarWorkOrderDetailApi.reducer,
     [webWorkOrderApi.reducerPath]: webWorkOrderApi.reducer,
+    [specificModelAvailabilityDistributionApi.reducerPath]:
+      specificModelAvailabilityDistributionApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware()
@@ -105,6 +108,7 @@ export const store = configureStore({
       .concat(movistarWorkOrderApi.middleware)
       .concat(movistarWorkOrderDetailApi.middleware)
       .concat(webWorkOrderApi.middleware)
+      .concat(specificModelAvailabilityDistributionApi.middleware)
       .concat(authApi.middleware)
       .concat(commonApi.middleware)
       .concat(employeesApi.middleware)

@@ -51,6 +51,9 @@ const inventoryProductionRule = anyInventoryPermission(
 const inventoryAssignedMaterialRule = anyInventoryPermission(
   INVENTORY_PERMISSIONS.ASSIGNED_MATERIAL_VIEW
 )
+const inventoryWorkOrderRule = anyInventoryPermission(
+  INVENTORY_PERMISSIONS.WORK_ORDER_VIEW
+)
 
 export const inventoryRoutes: RouteObject = {
   path: "inventory",
@@ -99,15 +102,27 @@ export const inventoryRoutes: RouteObject = {
     },
     {
       path: "work-orders",
-      element: <WorkOrderListPage />,
+      element: (
+        <PermissionRoute rule={inventoryWorkOrderRule}>
+          <WorkOrderListPage />
+        </PermissionRoute>
+      ),
     },
     {
       path: "work-orders/new",
-      element: <WorkOrderOperatorSelectionPage />,
+      element: (
+        <PermissionRoute rule={inventoryWorkOrderRule}>
+          <WorkOrderOperatorSelectionPage />
+        </PermissionRoute>
+      ),
     },
     {
       path: "work-orders/:workOrderId",
-      element: <WorkOrderDetailPage />,
+      element: (
+        <PermissionRoute rule={inventoryWorkOrderRule}>
+          <WorkOrderDetailPage />
+        </PermissionRoute>
+      ),
     },
     {
       path: "production",
