@@ -47,6 +47,8 @@ export function WarehouseModelAvailabilityDistribution({
     )
 
   const models = data?.models ?? []
+  const totalActiveQuantity = data?.totalActiveQuantity ?? 0
+  const totalModels = data?.totalModels ?? 0
 
   return (
     <Card aria-label="Distribución de productos activos por modelo">
@@ -139,7 +141,7 @@ export function WarehouseModelAvailabilityDistribution({
               </ResponsiveContainer>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 <strong className="text-2xl font-semibold">
-                  {numberFormatter.format(data.totalActiveQuantity)}
+                  {numberFormatter.format(totalActiveQuantity)}
                 </strong>
                 <span className="text-sm text-muted-foreground">unidades</span>
               </div>
@@ -177,7 +179,7 @@ export function WarehouseModelAvailabilityDistribution({
               </ul>
               <div className="mt-3 flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
                 <span>Modelos disponibles</span>
-                <span className="font-medium text-foreground">{data.totalModels}</span>
+                <span className="font-medium text-foreground">{totalModels}</span>
               </div>
             </div>
           </div>
