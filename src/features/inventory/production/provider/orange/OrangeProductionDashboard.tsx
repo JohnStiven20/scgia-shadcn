@@ -1,15 +1,15 @@
 import { useEffect } from "react"
 
 import {
-  useGetOrangeProductionSummaryQuery,
-  useGetOrangeProductionWorkersQuery,
-  useGetOrangeTaskProductionQuery,
-} from "../../api/productionOrangeApi"
+  useGetCommonProductionWorkersQuery,
+  useGetProductionSummaryQuery,
+  useGetProductionTasksQuery,
+} from "../../api/productionApi"
 import { OrangeEconomicChart } from "./components/OrangeEconomicChart"
 import { OrangeProductionStats } from "./components/OrangeProductionStats"
 import { OrangeTaskProductionTable } from "./components/OrangeTaskProductionTable"
 import { OrangeWorkersTable } from "./components/OrangeWorkersTable"
-import type { WorkerProductionResponse } from "../../interface/orange/WorkerProductionResponse"
+import type { WorkerProductionResponse } from "../../interface/common/ProductionResponses"
 
 type OrangeProductionDashboardProps = {
   providerId: number
@@ -26,15 +26,15 @@ export function OrangeProductionDashboard({
   refreshToken = 0,
   onWorkerClick,
 }: OrangeProductionDashboardProps) {
-  const workersQuery = useGetOrangeProductionWorkersQuery(
-    { providerId },
+  const productionRequest = { providerId, startDate, endDate }
+  const workersQuery = useGetCommonProductionWorkersQuery(
+    productionRequest,
     { refetchOnMountOrArgChange: true },
   )
-  const productionRequest = { providerId, startDate, endDate }
-  const summaryQuery = useGetOrangeProductionSummaryQuery(productionRequest, {
+  const summaryQuery = useGetProductionSummaryQuery(productionRequest, {
     refetchOnMountOrArgChange: true,
   })
-  const tasksQuery = useGetOrangeTaskProductionQuery(productionRequest, {
+  const tasksQuery = useGetProductionTasksQuery(productionRequest, {
     refetchOnMountOrArgChange: true,
   })
   const { refetch: refetchWorkers } = workersQuery

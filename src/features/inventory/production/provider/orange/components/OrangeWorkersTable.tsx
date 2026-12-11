@@ -37,10 +37,10 @@ export function OrangeWorkersTable({
   isError = false,
 }: OrangeWorkersTableProps) {
   return (
-    <section className="min-w-0 rounded-xl border bg-card p-5 shadow-xs" aria-label="Trabajadores">
-      <div className="mb-4 flex items-center gap-3">
-        <UsersRound className="size-6 text-violet-600" aria-hidden="true" />
-        <h2 className="text-lg font-bold">Trabajadores</h2>
+    <section className="min-w-0 rounded-lg border bg-card p-4 shadow-xs" aria-label="Trabajadores">
+      <div className="mb-3 flex items-center gap-2">
+        <UsersRound className="size-5 text-violet-600" aria-hidden="true" />
+        <h2 className="text-base font-bold">Trabajadores</h2>
       </div>
       <div className="overflow-x-auto">
         <Table>
@@ -80,7 +80,7 @@ export function OrangeWorkersTable({
                   <TableCell className="text-center text-muted-foreground">{index + 1}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-3">
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-orange-100 text-xs font-bold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">{initials(worker)}</span>
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-orange-100 text-[11px] font-bold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">{initials(worker)}</span>
                       <span className="font-medium">{workerName(worker)}</span>
                     </div>
                   </TableCell>

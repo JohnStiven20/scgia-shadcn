@@ -35,6 +35,10 @@ import { rolePermissionApi } from "@/features/api/rolePermissionApi"
 import { warehouseApi } from "@/features/api/warehouseApi"
 import { providerInventory } from "@/features/inventory/api/provider.inventory.ts"
 import { orangeProductionApi } from "../features/inventory/production/api/productionOrangeApi"
+import { movistarProductionApi } from "../features/inventory/production/api/productionMovistarApi"
+import { productionWorkersApi } from "../features/inventory/production/api/productionWorkersApi"
+import { workerProductivityApi } from "../features/inventory/production/api/workerProductivityApi"
+import { productionApi } from "../features/inventory/production/api/productionApi"
 import { assignedMaterialApi } from "@/features/inventory/assigned-material/api/AssignedMaterialApi"
 import { movistarWorkOrderApi } from "@/features/inventory/workorder/movistar/list/api/workOrderListApi"
 import { movistarWorkOrderDetailApi } from "@/features/inventory/workorder/movistar/detail/api/workOrderDetailApi"
@@ -80,6 +84,10 @@ export const store = configureStore({
     [warehouseApi.reducerPath]: warehouseApi.reducer,
     [providerInventory.reducerPath]: providerInventory.reducer,
     [orangeProductionApi.reducerPath]: orangeProductionApi.reducer,
+    [movistarProductionApi.reducerPath]: movistarProductionApi.reducer,
+    [productionWorkersApi.reducerPath]: productionWorkersApi.reducer,
+    [workerProductivityApi.reducerPath]: workerProductivityApi.reducer,
+    [productionApi.reducerPath]: productionApi.reducer,
     [assignedMaterialApi.reducerPath]: assignedMaterialApi.reducer,
     [movistarWorkOrderApi.reducerPath]: movistarWorkOrderApi.reducer,
     [movistarWorkOrderDetailApi.reducerPath]: movistarWorkOrderDetailApi.reducer,
@@ -89,6 +97,10 @@ export const store = configureStore({
     getDefaultMiddleware()
       .concat(providerInventory.middleware)
       .concat(orangeProductionApi.middleware)
+      .concat(movistarProductionApi.middleware)
+      .concat(productionWorkersApi.middleware)
+      .concat(workerProductivityApi.middleware)
+      .concat(productionApi.middleware)
       .concat(assignedMaterialApi.middleware)
       .concat(movistarWorkOrderApi.middleware)
       .concat(movistarWorkOrderDetailApi.middleware)

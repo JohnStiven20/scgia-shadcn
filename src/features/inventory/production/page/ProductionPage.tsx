@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { format, subDays } from "date-fns"
 import { useNavigate } from "react-router-dom"
 
@@ -8,6 +8,16 @@ import { ProductionEmptyState } from "../components/ProductionEmptyState"
 import { ProductionFilters } from "../components/ProductionFilters"
 import { ProductionHeader } from "../components/ProductionHeader"
 import { OrangeProductionDashboard } from "../provider/orange/OrangeProductionDashboard"
+import { MovistarProductionDashboard } from "../provider/movistar/MovistarProductionDashboard"
+import type { WorkerProductionResponse } from "../interface/common/ProductionResponses"
+
+const PRODUCTION_FILTERS_STORAGE_KEY = "scgia:production:filters"
+
+type StoredProductionFilters = {
+  providerId?: string
+  startDate?: string
+  endDate?: string
+}
 
 function getInitialDateRange() {
   const endDate = new Date()
@@ -18,15 +28,48 @@ function getInitialDateRange() {
   }
 }
 
+function readStoredProductionFilters(): StoredProductionFilters {
+  if (typeof window === "undefined") return {}
+
+  try {
+    const stored = window.localStorage.getItem(PRODUCTION_FILTERS_STORAGE_KEY)
+    return stored ? JSON.parse(stored) as StoredProductionFilters : {}
+  } catch {
+    return {}
+  }
+}
+
+function parseStoredDate(value: string | undefined, fallback: Date) {
+  if (!value) return fallback
+  const date = new Date(`${value}T00:00:00`)
+  return Number.isNaN(date.getTime()) ? fallback : date
+}
+
+function formatStoredDate(value: Date) {
+  return format(value, "yyyy-MM-dd")
+}
+
 function isOrange(provider?: ProviderInventory) {
   return provider?.name.trim().toLowerCase() === "orange"
+}
+
+function isMovistar(provider?: ProviderInventory) {
+  return provider?.name.trim().toLowerCase().includes("movistar") ?? false
 }
 
 export function ProductionPage() {
   const navigate = useNavigate()
   const { data: providers = [], isLoading, isError } = useGetProviderQuery()
-  const [providerId, setProviderId] = useState("")
-  const [dateRange, setDateRange] = useState(getInitialDateRange)
+  const [providerId, setProviderId] = useState(() => readStoredProductionFilters().providerId ?? "")
+  const [dateRange, setDateRange] = useState(() => {
+    const defaults = getInitialDateRange()
+    const stored = readStoredProductionFilters()
+
+    return {
+      startDate: parseStoredDate(stored.startDate, defaults.startDate),
+      endDate: parseStoredDate(stored.endDate, defaults.endDate),
+    }
+  })
   const [refreshToken, setRefreshToken] = useState(0)
 
   const activeProviders = useMemo(() => providers.filter((provider) => provider.active), [providers])
@@ -45,6 +88,23 @@ export function ProductionPage() {
 
   const startDate = format(dateRange.startDate, "yyyy-MM-dd")
   const endDate = format(dateRange.endDate, "yyyy-MM-dd")
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+
+    try {
+      window.localStorage.setItem(
+        PRODUCTION_FILTERS_STORAGE_KEY,
+        JSON.stringify({
+          providerId: resolvedProviderId,
+          startDate: formatStoredDate(dateRange.startDate),
+          endDate: formatStoredDate(dateRange.endDate),
+        }),
+      )
+    } catch {
+      // localStorage puede estar bloqueado por la configuración del navegador.
+    }
+  }, [dateRange.endDate, dateRange.startDate, resolvedProviderId])
 
   return (
     <section className="flex flex-col gap-5" aria-label="Producción">
@@ -104,10 +164,27 @@ export function ProductionPage() {
             })
           }
         />
+      ) : isMovistar(selectedProvider) ? (
+        <MovistarProductionDashboard
+          providerId={selectedProvider.id}
+          startDate={startDate}
+          endDate={endDate}
+          refreshToken={refreshToken}
+          onWorkerClick={(providerId, worker: WorkerProductionResponse) =>
+            navigate(`/inventory/production/movistar/workers/${worker.id}`, {
+              state: {
+                providerId,
+                providerName: selectedProvider.name,
+                workerId: worker.id,
+                workerName: [worker.firstName, worker.surname].filter(Boolean).join(" "),
+              },
+            })
+          }
+        />
       ) : (
         <ProductionEmptyState
           title={`${selectedProvider.name}: proveedor en desarrollo`}
-          description="La vista de producción para este proveedor todavía no está disponible. Orange es el proveedor soportado actualmente."
+          description="La vista de producción para este proveedor todavía no está disponible."
         />
       )}
     </section>

@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils"
 export type AutocompleteOption<TValue extends string | number = string> = {
   label: string
   value: TValue
+  description?: string
   disabled?: boolean
 }
 
@@ -131,7 +132,14 @@ export function AutocompleteSelect<
                 value={option}
                 disabled={option.disabled}
               >
-                {option.label}
+                <span className="min-w-0 text-left">
+                  <span className="block truncate font-medium">{option.label}</span>
+                  {option.description ? (
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {option.description}
+                    </span>
+                  ) : null}
+                </span>
               </ComboboxItem>
             )}
           </ComboboxList>

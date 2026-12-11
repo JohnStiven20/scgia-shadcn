@@ -34,13 +34,13 @@ function ProgressCell({ value }: { value: number }) {
 
 export function OrangeTaskProductionTable({ tasks, isLoading = false, isError = false }: OrangeTaskProductionTableProps) {
   return (
-    <section className="min-w-0 rounded-xl border bg-card p-5 shadow-xs" aria-label="Producción por tipo de tarea">
-      <div className="mb-4 flex items-center gap-3">
-        <Layers3 className="size-6 text-violet-600" aria-hidden="true" />
-        <h2 className="text-lg font-bold">Producción por tipo de tarea</h2>
+    <section className="min-w-0 rounded-lg border bg-card p-4 shadow-xs" aria-label="Producción por tipo de tarea">
+      <div className="mb-3 flex items-center gap-2">
+        <Layers3 className="size-5 text-violet-600" aria-hidden="true" />
+        <h2 className="text-base font-bold">Producción por tipo de tarea</h2>
       </div>
       <div className="overflow-x-auto">
-        <Table className="min-w-[900px]">
+        <Table className="min-w-[860px] text-sm">
           <TableHeader>
             <TableRow>
               <TableHead className="w-10 text-center">#</TableHead>

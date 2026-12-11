@@ -8,7 +8,12 @@ export interface WorkOrderSpecificItemLineResponse {
   status: string
 }
 
-export type WorkOrderStatus = "PROGRESSING" | "BLOCKED" | "FINISHED"
+export type WorkOrderStatus = "PROGRESSING" | "BLOCKED" | "FINISHED" | "CANCELLED"
+
+export type WorkOrderReviewStatus =
+  | "PENDING_REVIEW"
+  | "VALIDATED"
+  | "VALIDATED_WITH_OBSERVATIONS"
 
 export type LegacyWorkOrderStatus = WorkOrderStatus | "PENDING"
 

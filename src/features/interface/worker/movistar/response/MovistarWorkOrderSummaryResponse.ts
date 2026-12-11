@@ -1,4 +1,6 @@
-import type { WorkOrderStatus } from "@/features/interface/work-orders/types"
+import type { WorkOrderReviewStatus, WorkOrderStatus } from "@/features/interface/work-orders/types"
+import type { MovistarWorkOrderTaskSummaryResponse } from "./MovistarWorkOrderTaskSummaryResponse"
+import type { MovistarComplementaryWorkerResponse } from "./MovistarComplementaryWorkerResponse"
 
 export interface MovistarWorkOrderSummaryResponse {
   id: number
@@ -8,10 +10,13 @@ export interface MovistarWorkOrderSummaryResponse {
   fixedPhoneNumber: string | null
   address: string | null
   status: WorkOrderStatus
+  reviewStatus?: WorkOrderReviewStatus | null
   createdAt: string
   finishedAt: string | null
   workerId: number
   workerName: string
   surname: string
-  notes:string
+  notes: string
+  tasks?: MovistarWorkOrderTaskSummaryResponse[]
+  complementaryWorker?: MovistarComplementaryWorkerResponse | null
 }

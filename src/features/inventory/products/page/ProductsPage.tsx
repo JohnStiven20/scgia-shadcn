@@ -1,6 +1,6 @@
 import { createColumnHelper } from "@tanstack/react-table"
 import { useState, type FormEvent } from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useParams } from "react-router-dom"
 import {
   Archive,
   CheckCircle2,
@@ -281,6 +281,9 @@ function ProductsTable({
 
 export function ProductsPage() {
   const navigate = useNavigate()
+  const { warehouseId: warehouseIdParam } = useParams<{ warehouseId: string }>()
+  const parsedWarehouseId = Number(warehouseIdParam)
+  const warehouseId = Number.isInteger(parsedWarehouseId) && parsedWarehouseId > 0 ? parsedWarehouseId : undefined
   const [scannerDialogOpen, setScannerDialogOpen] = useState(false)
   const [unitCodeInput, setUnitCodeInput] = useState("")
   const [scannedHistory, setScannedHistory] =
@@ -292,11 +295,17 @@ export function ProductsPage() {
     data: specificProducts = [],
     isLoading: isLoadingSpecific,
     isError,
-  } = useGetSpecificModelInventorySummaryQuery()
+  } = useGetSpecificModelInventorySummaryQuery(warehouseId)
   const { data: models = [], isLoading: isLoadingModels } =
     useGetModelCatalogQuery()
 
-  const specificRows = specificProducts.map(toSpecificProductRow)
+  const modelNames = new Map(models.map((model) => [model.id, model.name]))
+  const specificRows = warehouseId
+    ? specificProducts.map((product) => ({
+        ...toSpecificProductRow(product),
+        modelName: modelNames.get(product.id) ?? product.modelName,
+      }))
+    : specificProducts.map(toSpecificProductRow)
   const consumableRows = models
     .filter((model) => model.modelType === "GENERIC")
     .map(toConsumableRow)
@@ -367,7 +376,7 @@ export function ProductsPage() {
           </Button>
         }
         title="Productos"
-        description="Consulta productos específicos y consumibles registrados en el inventario."
+        description={warehouseId ? "Consulta los productos disponibles en el almacén seleccionado." : "Consulta productos específicos y consumibles registrados en el inventario."}
       />
 
       <Tabs defaultValue="products" className="min-w-0 gap-4">
@@ -389,12 +398,10 @@ export function ProductsPage() {
           <ProductsTable
             data={specificRows}
             isLoading={isLoadingSpecific}
-            onRowClick={(row) => navigate(`/inventory/products/${row.id}`)}
-            emptyMessage={
-              isError
-                ? "No se pudieron cargar los productos."
-                : "No hay productos que coincidan con la búsqueda."
-            }
+            onRowClick={(row) => navigate(`/inventory/products/${row.id}${warehouseId ? `?warehouseId=${warehouseId}` : ""}`)}
+            emptyMessage={isError
+              ? "No se pudieron cargar los productos."
+              : "No hay productos que coincidan con la búsqueda."}
           />
         </TabsContent>
         <TabsContent value="consumables" className="min-w-0">

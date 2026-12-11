@@ -29,12 +29,12 @@ export function ProductionHeader({ provider, filters }: ProductionHeaderProps) {
         <span className="font-semibold text-foreground">Producción</span>
       </nav>
 
-      <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+      <header className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <section>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
             Producción {providerName}
           </h1>
-          <p className="mt-1 text-base text-muted-foreground">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             Vista de rendimiento, tareas e importe generado para el periodo seleccionado.
           </p>
         </section>

@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import type { WorkOrderSpecificItemLineResponse } from "@/features/interface/work-orders/types"
+import type { WorkOrderProductProvider } from "@/features/inventory/workorder/api/webWorkOrderApi"
 import { AddWorkOrderProductDialog } from "./AddWorkOrderProductDialog"
 
 const columnHelper = createColumnHelper<DataTableFeatures, WorkOrderSpecificItemLineResponse>()
@@ -29,11 +30,11 @@ type WorkOrderProductsProps = {
   products: WorkOrderSpecificItemLineResponse[]
   isLoading: boolean
   workOrderId: number
-  workerId?: number
+  provider: WorkOrderProductProvider
   onProductAdded?: () => void
 }
 
-export function WorkOrderProducts({ products, isLoading, workOrderId, workerId, onProductAdded }: WorkOrderProductsProps) {
+export function WorkOrderProducts({ products, isLoading, workOrderId, provider, onProductAdded }: WorkOrderProductsProps) {
   const [search, setSearch] = useState("")
   const [dialogOpen, setDialogOpen] = useState(false)
   const visibleProducts = products.filter((product) => [product.modelName, product.uniqueCode, product.typeUnicode, product.identifierCode, product.status].some((value) => value?.toLowerCase().includes(search.toLowerCase())))
@@ -59,12 +60,12 @@ export function WorkOrderProducts({ products, isLoading, workOrderId, workerId, 
                 <InputGroupAddon><Search /></InputGroupAddon>
                 <InputGroupInput value={search} placeholder="Buscar por modelo o código..." onChange={(event) => setSearch(event.target.value)} />
               </InputGroup>
-              <Button type="button" disabled={true} onClick={() => setDialogOpen(true)}><Plus /> Añadir producto</Button>
+              <Button type="button" onClick={() => setDialogOpen(true)}><Plus /> Añadir producto</Button>
             </div>
           </div>
         )}
       />
-      <AddWorkOrderProductDialog open={dialogOpen} workOrderId={workOrderId} workerId={workerId} onOpenChange={setDialogOpen} onProductAdded={onProductAdded} />
+      <AddWorkOrderProductDialog open={dialogOpen} workOrderId={workOrderId} provider={provider} onOpenChange={setDialogOpen} onProductAdded={onProductAdded} />
     </>
   )
 }

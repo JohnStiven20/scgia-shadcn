@@ -10,11 +10,12 @@ export const getSpecificModelInventorySummary = createApi({
     endpoints: (builder) => ({
         getSpecificModelInventorySummary: builder.query<
             TelecommunicationSpecificModelInventorySummaryResponse[],
-            void
+            number | void
         >({
-            query: () => ({
+            query: (warehouseId) => ({
                 url: "telecomunication-model/models/specific/summary",
                 method: "GET",
+                params: warehouseId ? { warehouseId } : undefined,
             }),
             transformResponse: (
                 response: TelecommunicationSpecificModelInventorySummaryResponse[]

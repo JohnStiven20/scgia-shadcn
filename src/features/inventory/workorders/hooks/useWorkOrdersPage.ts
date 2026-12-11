@@ -8,6 +8,7 @@ import type { WorkOrderStatus } from "@/features/interface/work-orders/types"
 import type { ProviderInventory } from "@/features/interface/provider/base/provider.interface"
 
 export const WORK_ORDER_PAGE_SIZE_OPTIONS = [10, 20, 50]
+const WORK_ORDER_FILTERS_STORAGE_KEY = "scgia:work-orders:filters"
 
 export type WorkOrderFilterValues = {
   search: string
@@ -33,6 +34,40 @@ export function getDefaultWorkOrderFilters(): WorkOrderFilterValues {
   }
 }
 
+function readStoredFilters(): WorkOrderFilterValues {
+  const defaults = getDefaultWorkOrderFilters()
+  if (typeof window === "undefined") return defaults
+
+  try {
+    const stored = window.localStorage.getItem(WORK_ORDER_FILTERS_STORAGE_KEY)
+    if (!stored) return defaults
+
+    const saved = JSON.parse(stored) as Partial<WorkOrderFilterValues> & {
+      createdFrom?: string
+      createdTo?: string
+    }
+
+    return {
+      ...defaults,
+      ...saved,
+      createdFrom: saved.createdFrom ? new Date(saved.createdFrom) : undefined,
+      createdTo: saved.createdTo ? new Date(saved.createdTo) : undefined,
+    }
+  } catch {
+    return defaults
+  }
+}
+
+function storeFilters(filters: WorkOrderFilterValues) {
+  if (typeof window === "undefined") return
+
+  try {
+    window.localStorage.setItem(WORK_ORDER_FILTERS_STORAGE_KEY, JSON.stringify(filters))
+  } catch {
+    // localStorage puede estar bloqueado por la configuración del navegador.
+  }
+}
+
 function formatDateParam(date: Date | undefined) {
   if (!date) return undefined
 
@@ -52,7 +87,7 @@ export function useWorkOrdersPage(   {  provider  }: WorkPageProps) {
   console.log(provider)
 
   const [filters, setFilters] = useState<WorkOrderFilterValues>(
-    getDefaultWorkOrderFilters
+    readStoredFilters
   )
 
 
@@ -83,12 +118,14 @@ export function useWorkOrdersPage(   {  provider  }: WorkPageProps) {
 
   function applyFilters(nextFilters: WorkOrderFilterValues) {
     setFilters(nextFilters)
+    storeFilters(nextFilters)
     setPage(1)
   }
 
   function resetFilters() {
     const defaultFilters = getDefaultWorkOrderFilters()
     setFilters(defaultFilters)
+    storeFilters(defaultFilters)
     setPage(1)
 
     return defaultFilters

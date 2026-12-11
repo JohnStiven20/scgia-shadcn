@@ -1,8 +1,6 @@
 import { createApi } from "@reduxjs/toolkit/query/react"
 
 import { baseQueryWithAuth } from "@/api/rtkBaseQuery"
-import type { WorkerProductionResponse } from "../interface/orange/WorkerProductionResponse"
-import type { GetOrangeProductionWorkersParams } from "../interface/orange/GetOrangeProductionWorkersParams"
 import type { OrangeProductionSummary } from "../interface/orange/OrangeProductionSummary"
 import type { GetOrangeProductionParams } from "../interface/orange/GetOrangeMonthlyProductionParams"
 import type { OrangeTaskProductionResponse } from "../interface/orange/OrangeTaskProductionResponse"
@@ -23,23 +21,7 @@ export const orangeProductionApi = createApi({
   tagTypes: ["OrangeProduction"],
 
   endpoints: (builder) => ({
-    // 1. Trabajadores con producción histórica
-    getOrangeProductionWorkers: builder.query<
-      WorkerProductionResponse[],
-      GetOrangeProductionWorkersParams
-    >({
-      query: ({ providerId }) => ({
-        url: "/web/production/orange/workers",
-        method: "GET",
-        params: {
-          providerId,
-        },
-      }),
-
-      providesTags: ["OrangeProduction"],
-    }),
-
-    // 2. Resumen de producción para el periodo seleccionado
+    // Resumen de producción para el periodo seleccionado
     getOrangeProductionSummary: builder.query<
       OrangeProductionSummary,
       GetOrangeProductionParams
@@ -56,7 +38,7 @@ export const orangeProductionApi = createApi({
       providesTags: ["OrangeProduction"],
     }),
 
-    // 3. Producción agrupada por tarea para el periodo seleccionado
+    // Producción agrupada por tarea para el periodo seleccionado
     getOrangeTaskProduction: builder.query<
       OrangeTaskProductionResponse[],
       GetOrangeProductionParams
@@ -94,9 +76,6 @@ export const orangeProductionApi = createApi({
 })
 
 export const {
-  useGetOrangeProductionWorkersQuery,
-  useLazyGetOrangeProductionWorkersQuery,
-
   useGetOrangeProductionSummaryQuery,
   useLazyGetOrangeProductionSummaryQuery,
 

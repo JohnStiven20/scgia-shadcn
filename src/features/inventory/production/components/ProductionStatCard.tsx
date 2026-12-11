@@ -14,13 +14,13 @@ export function ProductionStatCard({
   iconClassName,
 }: ProductionStatCardProps) {
   return (
-    <article className="flex min-w-0 items-center gap-4 rounded-xl border bg-card px-5 py-4 shadow-xs">
-      <span className={`flex size-14 shrink-0 items-center justify-center rounded-xl ${iconClassName}`}>
-        {icon}
+    <article className="flex min-w-0 items-center gap-3 rounded-lg border bg-card px-3 py-2.5 shadow-xs">
+      <span className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${iconClassName}`}>
+        <span className="scale-90">{icon}</span>
       </span>
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-muted-foreground">{label}</p>
-        <p className="mt-1 text-2xl font-bold tracking-tight">{value}</p>
+        <p className="truncate text-xs font-medium text-muted-foreground">{label}</p>
+        <p className="mt-0.5 text-xl font-bold tracking-tight">{value}</p>
       </div>
     </article>
   )

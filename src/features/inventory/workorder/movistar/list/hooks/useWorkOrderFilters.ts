@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 
 import type { WorkOrderStatus } from "@/features/interface/work-orders/types"
 import {
@@ -6,6 +6,7 @@ import {
 } from "../api/workOrderListApi"
 
 export const MOVISTAR_WORK_ORDER_PAGE_SIZE_OPTIONS = [10, 20, 50]
+const MOVISTAR_WORK_ORDER_FILTERS_STORAGE_KEY = "scgia:work-orders:movistar:filters"
 
 export type WorkOrderListFilters = {
   search: string
@@ -41,10 +42,54 @@ export function getDefaultWorkOrderFilters(): WorkOrderListFilters {
   }
 }
 
+function readStoredFilters(providerId?: number): WorkOrderListFilters | null {
+  if (typeof window === "undefined") return null
+
+  try {
+    const key = providerId == null
+      ? MOVISTAR_WORK_ORDER_FILTERS_STORAGE_KEY
+      : `${MOVISTAR_WORK_ORDER_FILTERS_STORAGE_KEY}:${providerId}`
+    const stored = window.localStorage.getItem(key)
+    if (!stored) return null
+
+    return {
+      ...getDefaultWorkOrderFilters(),
+      ...JSON.parse(stored),
+    }
+  } catch {
+    return null
+  }
+}
+
+function storeFilters(filters: WorkOrderListFilters, providerId?: number) {
+  if (typeof window === "undefined") return
+
+  try {
+    const key = providerId == null
+      ? MOVISTAR_WORK_ORDER_FILTERS_STORAGE_KEY
+      : `${MOVISTAR_WORK_ORDER_FILTERS_STORAGE_KEY}:${providerId}`
+    window.localStorage.setItem(key, JSON.stringify(filters))
+  } catch {
+    // localStorage puede estar bloqueado por la configuración del navegador.
+  }
+}
+
 export function useWorkOrderFilters(providerId?: number) {
-  const [filters, setFilters] = useState(getDefaultWorkOrderFilters)
+  const [filters, setFilters] = useState(() => readStoredFilters(providerId) ?? getDefaultWorkOrderFilters())
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(MOVISTAR_WORK_ORDER_PAGE_SIZE_OPTIONS[0])
+
+  useEffect(() => {
+    if (providerId == null) return
+
+    const storedFilters = readStoredFilters(providerId)
+    if (storedFilters) {
+      // La pantalla recibe el proveedor después del primer render en algunos flujos.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setFilters(storedFilters)
+      setPage(0)
+    }
+  }, [providerId])
 
   const request = useMemo(
     () => ({
@@ -66,12 +111,14 @@ export function useWorkOrderFilters(providerId?: number) {
 
   function applyFilters(nextFilters: WorkOrderListFilters) {
     setFilters(nextFilters)
+    storeFilters(nextFilters, providerId)
     setPage(0)
   }
 
   function resetFilters() {
     const defaults = getDefaultWorkOrderFilters()
     setFilters(defaults)
+    storeFilters(defaults, providerId)
     setPage(0)
     return defaults
   }

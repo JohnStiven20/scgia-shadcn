@@ -26,10 +26,10 @@ export function OrangeEconomicChart({
   }))
 
   return (
-    <section className="min-w-0 rounded-xl border bg-card p-5 shadow-xs" aria-label="Producción económica por tareas">
-      <div className="mb-4 flex items-center gap-3">
-        <BarChart3 className="size-6 text-amber-500" aria-hidden="true" />
-        <h2 className="text-lg font-bold">Producción económica por tareas</h2>
+    <section className="min-w-0 rounded-lg border bg-card p-4 shadow-xs" aria-label="Producción económica por tareas">
+      <div className="mb-3 flex items-center gap-2">
+        <BarChart3 className="size-5 text-amber-500" aria-hidden="true" />
+        <h2 className="text-base font-bold">Producción económica por tareas</h2>
       </div>
 
       {isLoading ? (
@@ -38,7 +38,7 @@ export function OrangeEconomicChart({
         <div className="grid min-h-64 place-items-center text-sm text-muted-foreground">No hay datos para el periodo seleccionado.</div>
       ) : (
         <div className="grid items-center gap-4 md:grid-cols-[minmax(220px,0.95fr)_minmax(220px,1fr)]">
-          <div className="relative h-64 min-w-0">
+            <div className="relative h-52 min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie

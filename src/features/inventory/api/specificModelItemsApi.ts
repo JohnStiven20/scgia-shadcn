@@ -9,6 +9,7 @@ import type {
 
 export interface GetSpecificModelItemsParams {
   modelId: number
+  warehouseId?: number
   pageNumber?: number
   pageSize?: number
   sortBy?: string
@@ -33,6 +34,7 @@ export const specificModelItemsApi = createApi({
     >({
       query: ({
         modelId,
+        warehouseId,
         pageNumber = 0,
         pageSize = 10,
         sortBy = "createdAt",
@@ -41,6 +43,7 @@ export const specificModelItemsApi = createApi({
       }) => ({
         url: `telecommunication-models/${modelId}/specific-items/search`,
         method: "POST",
+        params: warehouseId ? { warehouseId } : undefined,
         body: {
           pageNumber,
           pageSize,

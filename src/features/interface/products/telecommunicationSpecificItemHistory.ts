@@ -25,6 +25,7 @@ export interface TelecommunicationSpecificItemHistoryEvent {
     | "TRANSFER"
     | "INSTALL"
     | "INSTALLED"
+    | "MATERIAL_CORRECTION"
   movementDate: string
   performedByAccountUsername: string | null
   targetDisplayName: string | null

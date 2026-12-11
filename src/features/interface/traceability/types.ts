@@ -5,6 +5,7 @@ export type InventoryMovementType =
   | "EXIT"
   | "INSTALLATION"
   | "TRANSFER"
+  | "MATERIAL_CORRECTION"
 
 
 

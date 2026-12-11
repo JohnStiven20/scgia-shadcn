@@ -6,6 +6,7 @@ import {
 } from "@/components/data-table/data-table"
 import type { DataTableFeatures } from "@/components/data-table/data-table-features"
 import { Badge } from "@/components/ui/badge"
+import { WorkOrderReviewStatusBadge } from "@/features/inventory/workorders/components/WorkOrderReviewStatusBadge"
 import type { MovistarWorkOrderSummaryResponse } from "@/features/interface/worker/movistar/response/MovistarWorkOrderSummaryResponse"
 
 const columnHelper = createColumnHelper<
@@ -68,6 +69,33 @@ const columns = columnHelper.columns([
     ),
     size: 180,
     minSize: 140,
+    cell: ({ row }) => {
+      const tasks = row.original.tasks ?? []
+      const mainTask = tasks.find((task) => task.parentDetailId === null)
+      const complementaryTasks = tasks.filter((task) => task.parentDetailId !== null)
+
+      return (
+        <div className="min-w-0 space-y-1 py-1">
+          <div className="truncate font-semibold" title={mainTask?.taskName ?? row.original.taskType}>
+            {mainTask?.taskName ?? row.original.taskType}
+          </div>
+          {complementaryTasks.length > 0 ? (
+            <div className="flex flex-wrap gap-1" aria-label="Tareas complementarias">
+              {complementaryTasks.map((task) => (
+                <Badge
+                  key={task.detailId}
+                  variant="secondary"
+                  className="max-w-full truncate px-1.5 py-0 text-[11px] font-normal text-muted-foreground"
+                  title={`${task.taskName} · ${task.points} puntos`}
+                >
+                  + {task.taskName}
+                </Badge>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      )
+    },
   }),
   columnHelper.accessor((row) => `${row.workerName} ${row.surname}`.trim(), {
     id: "worker",
@@ -80,10 +108,23 @@ const columns = columnHelper.columns([
     ),
     size: 190,
     minSize: 150,
-    cell: ({ row }) =>
-      row.original.workerName
-        ? `${row.original.workerName} ${row.original.surname}`
-        : "Sin asignar",
+    cell: ({ row }) => {
+      const { workerName, surname, complementaryWorker } = row.original
+
+      return (
+        <div className="min-w-0 space-y-1 py-1">
+          <div className="truncate font-medium" title={`${workerName} ${surname}`}>
+            {workerName ? `${workerName} ${surname}` : "Sin asignar"}
+          </div>
+          {complementaryWorker ? (
+            <div className="truncate text-xs text-muted-foreground" title={`${complementaryWorker.firstName} ${complementaryWorker.surname} · ${complementaryWorker.employeeCode}`}>
+              <span className="font-medium text-foreground/70">Comp.:</span>{" "}
+              {complementaryWorker.firstName} {complementaryWorker.surname} · {complementaryWorker.employeeCode}
+            </div>
+          ) : null}
+        </div>
+      )
+    },
   }),
   columnHelper.accessor("fixedPhoneNumber", {
     header: ({ column }) => (
@@ -117,6 +158,14 @@ const columns = columnHelper.columns([
         </Badge>
       )
     },
+  }),
+  columnHelper.accessor("reviewStatus", {
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Revisión" className="px-0" />
+    ),
+    size: 190,
+    minSize: 160,
+    cell: ({ row }) => <WorkOrderReviewStatusBadge status={row.original.reviewStatus} compact />,
   }),
   columnHelper.accessor("createdAt", {
     header: ({ column }) => (

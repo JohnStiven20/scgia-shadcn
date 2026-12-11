@@ -4,6 +4,7 @@ import {
   ArrowUpToLine,
   CircleHelp,
   ImageIcon,
+  PackageCheck,
   RotateCcw,
   UserRound,
   Wrench,
@@ -152,6 +153,16 @@ const movementStyles: Record<string, MovementStyle> = {
     surfaceClassName:"border-amber-100/80 bg-amber-50/40 dark:border-amber-950 dark:bg-amber-950/20",
     lineClassName: "bg-amber-200 dark:bg-amber-900",
   },
+  MATERIAL_CORRECTION: {
+    label: "Cambio de material",
+    icon: PackageCheck,
+    textClassName: "text-orange-600 dark:text-orange-400",
+    nodeClassName:
+      "rounded-lg border-orange-200 bg-orange-50 text-orange-600 dark:border-orange-900 dark:bg-orange-950/40 dark:text-orange-400",
+    surfaceClassName:
+      "border-orange-100/80 bg-orange-50/40 dark:border-orange-950 dark:bg-orange-950/20",
+    lineClassName: "bg-orange-200 dark:bg-orange-900",
+  },
 }
 
 function formatDate(value: string | null | undefined) {
@@ -209,6 +220,8 @@ function getMovementDescription(
       return event.fromWarehouseName
         ? `Transferencia desde ${event.fromWarehouseName}`
         : "Transferencia registrada"
+    case "MATERIAL_CORRECTION":
+      return "Cambio de material registrado"
   }
 }
 
@@ -370,7 +383,9 @@ export function ProductUnitDetail({
                       ) : null}
                       {event.remarks ? (
                         <p className="mt-2 border-t pt-2 text-muted-foreground">
-                          {event.remarks}
+                          {event.movementType === "MATERIAL_CORRECTION"
+                            ? "Cambio de material"
+                            : event.remarks}
                         </p>
                       ) : null}
                       {event.eventImages?.length ? (

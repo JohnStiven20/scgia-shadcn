@@ -1,7 +1,7 @@
 import { createColumnHelper } from "@tanstack/react-table"
 import { skipToken } from "@reduxjs/toolkit/query"
 import { useMemo, useState, type FormEvent } from "react"
-import { Link, useNavigate, useParams } from "react-router-dom"
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import {
   Archive,
   CheckCircle2,
@@ -495,6 +495,9 @@ function ModelItemsFilters({
 export function SpecificModelItemsPage() {
   const navigate = useNavigate()
   const { modelId: modelIdParam } = useParams<{ modelId: string }>()
+  const [searchParams] = useSearchParams()
+  const warehouseIdParam = Number(searchParams.get("warehouseId"))
+  const warehouseId = Number.isInteger(warehouseIdParam) && warehouseIdParam > 0 ? warehouseIdParam : undefined
   const parsedModelId = Number(modelIdParam)
   const modelId =
     Number.isInteger(parsedModelId) && parsedModelId > 0 ? parsedModelId : null
@@ -504,13 +507,13 @@ export function SpecificModelItemsPage() {
   const [selectedUnitCode, setSelectedUnitCode] = useState<string | null>(null)
 
   const {
-    data: models = [],
-    isLoading: isLoadingModels,
-    isError: isModelsError,
-  } = useGetSpecificModelInventorySummaryQuery()
+    data: summaryModels = [],
+    isLoading: isLoadingSummary,
+    isError: isSummaryError,
+  } = useGetSpecificModelInventorySummaryQuery(warehouseId)
   const model = useMemo(
-    () => models.find((item) => item.modelId === modelId),
-    [modelId, models]
+    () => summaryModels.find((item) => item.modelId === modelId),
+    [modelId, summaryModels]
   )
   const request = useMemo(() => {
     const filters: ItemQueryFilters = {}
@@ -532,13 +535,14 @@ export function SpecificModelItemsPage() {
 
     return {
       modelId: modelId ?? 0,
+      warehouseId,
       pageNumber: page - 1,
       pageSize,
       sortBy: "createdAt",
       sortOrder: appliedFilters.sortOrder,
       filters,
     } satisfies GetSpecificModelItemsParams
-  }, [appliedFilters, modelId, page, pageSize])
+  }, [appliedFilters, modelId, page, pageSize, warehouseId])
   const {
     data: itemsResponse,
     isLoading: isLoadingItems,
@@ -569,7 +573,7 @@ export function SpecificModelItemsPage() {
     return <ModelNotFound />
   }
 
-  if (isLoadingModels) {
+  if (isLoadingSummary) {
     return (
       <section className="flex flex-col gap-6" aria-label="Detalle del modelo">
         <InventoryPageHeader
@@ -581,7 +585,7 @@ export function SpecificModelItemsPage() {
     )
   }
 
-  if (isModelsError || !model) {
+  if (isSummaryError || !model) {
     return <ModelNotFound />
   }
 

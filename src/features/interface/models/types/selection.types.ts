@@ -6,6 +6,7 @@ export interface TelecommunicationModelSelectionParams {
   providerId: number
   modelType: SelectionModelType
   operationType: SelectionOperationType
+  warehouseId?: number
 }
 
 export interface TelecommunicationModelSelectionResponse {

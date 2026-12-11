@@ -9,6 +9,7 @@ import { OutPage } from "@/features/inventory/out/page/OutPage"
 import { AssignmentPage } from "@/features/inventory/assignment/page/AssignmentPage"
 import { ReturnPage } from "@/features/inventory/return/page/ReturnPage"
 import { ProductsPage } from "@/features/inventory/products/page/ProductsPage"
+import { WarehouseProductsPage } from "@/features/inventory/products/page/WarehouseProductsPage"
 import { SpecificModelItemsPage } from "@/features/inventory/products/page/SpecificModelItemsPage"
 import { WorkOrderListPage } from "@/features/inventory/workorder/movistar/list/page/WorkOrderListPage"
 import { WorkOrderOperatorSelectionPage } from "../../features/inventory/workorders/page/ProviderWorkOrder"
@@ -17,6 +18,7 @@ import { ProductionPage } from "@/features/inventory/production/page/ProductionP
 import { AssignedMaterialPage } from "@/features/inventory/assigned-material/page/AssignedMaterialPage"
 import { WorkerAssignedMaterialPage } from "@/features/inventory/assigned-material/worker/page/WorkerAssignedMaterialPage"
 import { OrangeWorkersProduction } from "@/features/inventory/production/provider/orange/worker/OrangeWorkersProduction"
+import { WorkerProductivityPage } from "@/features/inventory/production/worker/WorkerProductivityPage"
 import {
   anyInventoryPermission,
   INVENTORY_PERMISSIONS,
@@ -75,6 +77,14 @@ export const inventoryRoutes: RouteObject = {
       path: "products",
       element: (
         <PermissionRoute rule={inventoryProductViewRule}>
+          <WarehouseProductsPage />
+        </PermissionRoute>
+      ),
+    },
+    {
+      path: "products/warehouse/:warehouseId",
+      element: (
+        <PermissionRoute rule={inventoryProductViewRule}>
           <ProductsPage />
         </PermissionRoute>
       ),
@@ -128,6 +138,14 @@ export const inventoryRoutes: RouteObject = {
       element: (
         <PermissionRoute rule={inventoryProductionRule}>
           <OrangeWorkersProduction />
+        </PermissionRoute>
+      ),
+    },
+    {
+      path: "production/movistar/workers/:workerId",
+      element: (
+        <PermissionRoute rule={inventoryProductionRule}>
+          <WorkerProductivityPage providerKind="movistar" />
         </PermissionRoute>
       ),
     },

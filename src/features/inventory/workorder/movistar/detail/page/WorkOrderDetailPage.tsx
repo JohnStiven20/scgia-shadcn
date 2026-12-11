@@ -1,48 +1,110 @@
-import { ArrowLeft, Box, TriangleAlert } from "lucide-react"
-import { useLocation, useNavigate, useParams } from "react-router-dom"
+import { AlertTriangle, Box, ListChecks, UsersRound } from "lucide-react"
+import { useState } from "react"
 
-import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { useGetMovistarWorkOrderDetailQuery } from "../api/workOrderDetailApi"
+import { WorkOrderDetailHeader } from "../components/WorkOrderDetailHeader"
 import { WorkOrderInformation } from "../components/WorkOrderInformation"
-import type { MovistarWorkOrderSummaryResponse } from "@/features/interface/worker/movistar/response/MovistarWorkOrderSummaryResponse"
-import type { ProviderInventory } from "@/features/interface/provider/base/provider.interface"
-import { WorkOrderProducts } from "@/features/inventory/workorder/movistar/detail/components/WorkOrderProducts.tsx"
-import { WorkOrderIncidents } from "@/features/inventory/workorder/movistar/detail/components/WorkOrderIncidents.tsx"
-
-type WorkOrderDetailLocationState = { provider?: ProviderInventory; workOrder?: MovistarWorkOrderSummaryResponse }
+import { WorkOrderGeneralEditDialog } from "../components/WorkOrderGeneralEditDialog"
+import { WorkOrderIncidents } from "../components/WorkOrderIncidents"
+import { WorkOrderProducts } from "../components/WorkOrderProducts"
+import { TaskSection } from "../components/TaskSection"
+import { WorkOrderWorkersPanel } from "../components/WorkOrderWorkersPanel"
+import { useWorkOrderDetail } from "../hooks/useWorkOrderDetail"
 
 export function WorkOrderDetailPage() {
-  const navigate = useNavigate()
-  const { workOrderId } = useParams()
-  const location = useLocation()
-  const state = (location.state as WorkOrderDetailLocationState | null) ?? {}
-  const numericId = Number(workOrderId)
-  const workerId = state.workOrder?.workerId
-  const detailQuery = useGetMovistarWorkOrderDetailQuery(
-    { workerId: workerId ?? 0, workOrderId: Number(workOrderId) || 0 },
-    { skip: workerId == null }
-  )
-  const workOrder = state.workOrder
-  const title = workOrder?.externalOrderNumber ?? `Orden de trabajo ${workOrderId ?? ""}`
+  const {
+    navigate,
+    provider,
+    workOrder,
+    workOrderId,
+    title,
+    detailQuery,
+    generalQuery,
+  } = useWorkOrderDetail()
+  const [currentWorkOrder, setCurrentWorkOrder] = useState(workOrder)
+  const [isGeneralEditOpen, setIsGeneralEditOpen] = useState(false)
+
+  const tasks = currentWorkOrder?.tasks ?? []
+  const productProvider = (generalQuery.data?.provider?.name ?? provider?.name ?? "movistar").toLocaleLowerCase().includes("orange") ? "orange" as const : "movistar" as const
+  const workerCount = currentWorkOrder?.complementaryWorker ? 2 : currentWorkOrder?.workerId ? 1 : 0
+  const isGeneralNotFound = typeof generalQuery.error === "object" && generalQuery.error !== null && "status" in generalQuery.error && generalQuery.error.status === 404
 
   return (
-    <section className="flex flex-col gap-5" aria-label="Detalle de orden de trabajo">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3"><Button type="button" variant="outline" size="icon" aria-label="Volver" onClick={() => navigate(-1)}><ArrowLeft /></Button><div><p className="text-sm text-muted-foreground">Movistar · Órdenes de trabajo</p><h1 className="text-2xl font-semibold tracking-tight">{title}</h1></div></div>
-      </div>
-      <WorkOrderInformation workOrder={workOrder} providerName={state.provider?.name} />
-      {detailQuery.isError ? <Card><CardContent className="p-4 text-sm text-destructive">No se pudo cargar el detalle de esta orden.</CardContent></Card> : null}
-      <Tabs defaultValue="products" className="min-w-0 gap-4">
-        <TabsList className="w-full justify-start border-b">
-          <TabsTrigger value="products" className="gap-2"><Box /> Productos</TabsTrigger>
-          <TabsTrigger value="incidents" className="gap-2"><TriangleAlert /> Incidencias</TabsTrigger>
+    <section className="mx-auto flex w-full max-w-6xl flex-col gap-4" aria-label="Detalle de orden de trabajo">
+      <WorkOrderDetailHeader
+        workOrder={currentWorkOrder}
+        providerName={provider?.name}
+        title={generalQuery.data?.externalOrderNumber ?? title}
+        status={generalQuery.data?.status}
+        reviewStatus={generalQuery.data?.reviewStatus ?? currentWorkOrder?.reviewStatus}
+        onBack={() => navigate(-1)}
+      />
+      {generalQuery.isLoading ? (
+        <Card><CardContent className="h-40 animate-pulse p-4" aria-label="Cargando información general" /></Card>
+      ) : generalQuery.isError ? (
+        <Card role="alert"><CardContent className="p-4 text-sm text-destructive">{isGeneralNotFound ? "Orden de trabajo no encontrada" : "No se pudo cargar la información general de la orden."}</CardContent></Card>
+      ) : (
+        <WorkOrderInformation information={generalQuery.data} onEdit={() => setIsGeneralEditOpen(true)} />
+      )}
+
+      {detailQuery.isError ? (
+        <Card>
+          <CardContent className="p-4 text-sm text-destructive">No se pudo cargar el detalle de esta orden.</CardContent>
+        </Card>
+      ) : null}
+
+      <Tabs defaultValue="tasks" className="min-w-0 gap-3">
+        <TabsList className="grid h-11 w-full grid-cols-4 rounded-lg bg-muted/60 p-1">
+          <TabsTrigger value="tasks" className="gap-2 text-sm">
+            <ListChecks className="size-4" /> <span className="hidden sm:inline">Tareas</span> ({tasks.length})
+          </TabsTrigger>
+          <TabsTrigger value="workers" className="gap-2 text-sm">
+            <UsersRound className="size-4" /> <span className="hidden sm:inline">Trabajadores</span> ({workerCount})
+          </TabsTrigger>
+          <TabsTrigger value="products" className="gap-2 text-sm">
+            <Box className="size-4" /> <span className="hidden sm:inline">Productos</span> ({detailQuery.data?.specificItems.length ?? 0})
+          </TabsTrigger>
+          <TabsTrigger value="incidents" className="gap-2 text-sm">
+            <AlertTriangle className="size-4" /> <span className="hidden sm:inline">Incidencias</span>
+          </TabsTrigger>
         </TabsList>
-        <TabsContent value="products"><Card><CardContent className="p-4">
-          <WorkOrderProducts workOrderId={numericId} workerId={workOrder?.workerId} products={detailQuery.data?.specificItems ?? []} isLoading={detailQuery.isLoading} onProductAdded={() => void detailQuery.refetch()} /></CardContent></Card></TabsContent>
-        <TabsContent value="incidents"><Card><CardContent className="p-4"><WorkOrderIncidents incidents={detailQuery.data?.incidents ?? []} isLoading={detailQuery.isLoading} /></CardContent></Card></TabsContent>
+
+        <TabsContent value="tasks">
+          <TaskSection
+            workOrderId={workOrderId}
+            providerId={generalQuery.data?.provider?.id}
+            tasks={tasks}
+            onTasksChange={(nextTasks) => setCurrentWorkOrder((current) => current ? { ...current, tasks: nextTasks } : current)}
+          />
+        </TabsContent>
+        <TabsContent value="workers">
+          <WorkOrderWorkersPanel workOrderId={workOrderId} workOrder={currentWorkOrder} onWorkOrderChange={setCurrentWorkOrder} />
+        </TabsContent>
+        <TabsContent value="products">
+          <Card><CardContent className="p-4">
+            <WorkOrderProducts
+              workOrderId={workOrderId}
+              provider={productProvider}
+              products={detailQuery.data?.specificItems ?? []}
+              isLoading={detailQuery.isLoading}
+              onProductAdded={() => void detailQuery.refetch()}
+            />
+          </CardContent></Card>
+        </TabsContent>
+        <TabsContent value="incidents">
+          <Card><CardContent className="p-4">
+            <WorkOrderIncidents incidents={detailQuery.data?.incidents ?? []} isLoading={detailQuery.isLoading} />
+          </CardContent></Card>
+        </TabsContent>
       </Tabs>
+      <WorkOrderGeneralEditDialog
+        open={isGeneralEditOpen}
+        onOpenChange={setIsGeneralEditOpen}
+        workOrderId={workOrderId}
+        workOrder={generalQuery.data}
+        onSaved={async () => { await generalQuery.refetch() }}
+      />
     </section>
   )
 }

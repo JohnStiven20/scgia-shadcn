@@ -3,6 +3,7 @@ import {
   ArrowRightLeft,
   ArrowUpFromLine,
   ClipboardCheck,
+  PackageCheck,
   CircleHelp,
   RotateCcw,
   Wrench,
@@ -57,6 +58,12 @@ export const traceabilityEventStyles: Record<
     icon: ArrowRightLeft,
     badgeClassName: "border-cyan-200 bg-cyan-50 text-cyan-700",
     iconClassName: "bg-cyan-100 text-cyan-700",
+  },
+  MATERIAL_CORRECTION: {
+    label: "Cambio de material",
+    icon: PackageCheck,
+    badgeClassName: "border-orange-200 bg-orange-50 text-orange-700",
+    iconClassName: "rounded-lg bg-orange-100 text-orange-700",
   },
 }
 
