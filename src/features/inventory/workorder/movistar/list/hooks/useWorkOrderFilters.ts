@@ -96,12 +96,13 @@ export function useWorkOrderFilters(providerId?: number) {
       providerId: providerId ?? 0,
       startDate: filters.startDate,
       endDate: filters.endDate,
+      externalOrderNumber: filters.search.trim() || undefined,
       workerId: filters.workerId ?? undefined,
       taskTypeId: filters.taskTypeId ?? undefined,
       page,
       size: pageSize,
     }),
-    [filters.endDate, filters.startDate, filters.taskTypeId, filters.workerId, page, pageSize, providerId]
+    [filters.endDate, filters.search, filters.startDate, filters.taskTypeId, filters.workerId, page, pageSize, providerId]
   )
 
   const query = useGetMovistarWorkOrdersQuery(request, {

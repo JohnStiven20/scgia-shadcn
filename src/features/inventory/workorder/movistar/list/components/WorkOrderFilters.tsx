@@ -61,13 +61,13 @@ export function WorkOrderFilters({
   return (
     <form className="flex flex-wrap items-end gap-3" onSubmit={handleSubmit}>
       <Field className="min-w-[15rem] flex-[1.25_1_15rem]">
-        <FieldLabel htmlFor="movistar-work-order-search">Buscar</FieldLabel>
+        <FieldLabel htmlFor="movistar-work-order-search">Número de orden</FieldLabel>
         <InputGroup>
           <InputGroupAddon><Search /></InputGroupAddon>
           <InputGroupInput
             id="movistar-work-order-search"
             value={draft.search}
-            placeholder="Número de orden o teléfono..."
+            placeholder="Buscar por número de orden..."
             onChange={(event) => setDraft((current) => ({ ...current, search: event.target.value }))}
           />
         </InputGroup>

@@ -80,7 +80,7 @@ const dateTimeFormatter = new Intl.DateTimeFormat("es-ES", {
   month: "2-digit",
   year: "numeric",
   hour: "2-digit",
-  minute: "2-digit",
+  minute: "2-digit"
 })
 
 const statusStyles: Record<
