@@ -49,6 +49,7 @@ export function InventoryTopNav() {
   const canViewWorkOrders = hasPermission(
     INVENTORY_PERMISSIONS.WORK_ORDER_VIEW
   )
+  const canViewTasks = hasPermission(INVENTORY_PERMISSIONS.TASK_VIEW)
   const canViewOperations =
     canCreateEntry || canCreateExit || canCreateReturn || canCreateAssignment
 
@@ -92,6 +93,15 @@ export function InventoryTopNav() {
               ) : null}
             </DropdownMenuContent>
           </DropdownMenu>
+        ) : null}
+        {canViewTasks ? (
+          <Button
+            variant="ghost"
+            onClick={() => navigate("/inventory/tasks")}
+          >
+            <ClipboardList />
+            Tareas
+          </Button>
         ) : null}
         {canViewModels ? (
           <Button variant="ghost" onClick={() => navigate("/inventory/models")}>

@@ -6,6 +6,7 @@ export type InventoryMovementType =
   | "INSTALLATION"
   | "TRANSFER"
   | "MATERIAL_CORRECTION"
+  | "INVENTORY_ADJUSTMENT"
 
 
 

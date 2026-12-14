@@ -19,6 +19,7 @@ import { AssignedMaterialPage } from "@/features/inventory/assigned-material/pag
 import { WorkerAssignedMaterialPage } from "@/features/inventory/assigned-material/worker/page/WorkerAssignedMaterialPage"
 import { OrangeWorkersProduction } from "@/features/inventory/production/provider/orange/worker/OrangeWorkersProduction"
 import { WorkerProductivityPage } from "@/features/inventory/production/worker/WorkerProductivityPage"
+import { TaskTypesPage } from "@/features/inventory/tasks/page/TaskTypesPage"
 import {
   anyInventoryPermission,
   INVENTORY_PERMISSIONS,
@@ -53,6 +54,9 @@ const inventoryAssignedMaterialRule = anyInventoryPermission(
 )
 const inventoryWorkOrderRule = anyInventoryPermission(
   INVENTORY_PERMISSIONS.WORK_ORDER_VIEW
+)
+const inventoryTaskRule = anyInventoryPermission(
+  INVENTORY_PERMISSIONS.TASK_VIEW
 )
 
 export const inventoryRoutes: RouteObject = {
@@ -113,6 +117,14 @@ export const inventoryRoutes: RouteObject = {
       element: (
         <PermissionRoute rule={inventoryWorkOrderRule}>
           <WorkOrderOperatorSelectionPage />
+        </PermissionRoute>
+      ),
+    },
+    {
+      path: "tasks",
+      element: (
+        <PermissionRoute rule={inventoryTaskRule}>
+          <TaskTypesPage />
         </PermissionRoute>
       ),
     },

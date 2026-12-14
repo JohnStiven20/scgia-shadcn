@@ -36,7 +36,10 @@ export function ComboboxMultiple({
         { label: "Salida", value: "EXIT" },
         { label: "Transferencia", value: "TRANSFER" },
         { label: "Asignación", value: "ASSIGNMENT" },
+        { label: "Devolución", value: "RETURN" },
         { label: "Instalación", value: "INSTALLATION" },
+        { label: "Cambio de material", value: "MATERIAL_CORRECTION" },
+        { label: "Ajuste de inventario", value: "INVENTORY_ADJUSTMENT" },
     ] as const
 
     return (

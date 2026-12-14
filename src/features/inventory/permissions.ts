@@ -14,6 +14,7 @@ export const INVENTORY_PERMISSIONS = {
   PRODUCTION_VIEW: "inventory.production.view",
   TRACEABILITY_VIEW: "inventory.traceability.view",
   WORK_ORDER_VIEW: "inventory.work-order.view",
+  TASK_VIEW: "inventory.task.view",
 } as const
 
 export const inventoryPermissionCodes = Object.values(INVENTORY_PERMISSIONS)

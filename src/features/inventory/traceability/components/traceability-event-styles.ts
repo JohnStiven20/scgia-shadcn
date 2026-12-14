@@ -6,6 +6,7 @@ import {
   PackageCheck,
   CircleHelp,
   RotateCcw,
+  SlidersHorizontal,
   Wrench,
   type LucideIcon,
 } from "lucide-react"
@@ -64,6 +65,12 @@ export const traceabilityEventStyles: Record<
     icon: PackageCheck,
     badgeClassName: "border-orange-200 bg-orange-50 text-orange-700",
     iconClassName: "rounded-lg bg-orange-100 text-orange-700",
+  },
+  INVENTORY_ADJUSTMENT: {
+    label: "Ajuste de inventario",
+    icon: SlidersHorizontal,
+    badgeClassName: "border-yellow-200 bg-yellow-50 text-yellow-700",
+    iconClassName: "bg-yellow-100 text-yellow-700",
   },
 }
 
