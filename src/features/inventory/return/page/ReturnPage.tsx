@@ -79,6 +79,7 @@ import type {
   AssignmentSummaryResponse,
 } from "@/features/inventory/assignment/types/assignment-api.types"
 import { useGetProviderQuery } from "@/features/inventory/api/provider.inventory"
+import { useGetActiveWarehousesQuery } from "@/features/api/warehouseApi"
 import type { IdentifyTelecommunicationItemResponse } from "@/features/interface/identification/types"
 import { InventoryPageHeader } from "@/features/inventory/components"
 import { useGlobalError } from "@/hooks"
@@ -182,7 +183,8 @@ function collectEvidence(
 }
 
 function buildReturnOperation(
-  draft: ReturnDraft
+  draft: ReturnDraft,
+  warehouseId: number
 ): MultipartOperation<ReturnTelecommunicationsItemsRequest[]> {
   const attachments: MultipartAttachment[] = []
   const requests = new Map<number, ReturnTelecommunicationsItemsRequest>()
@@ -192,8 +194,8 @@ function buildReturnOperation(
     if (existing) return existing
 
     const next: ReturnTelecommunicationsItemsRequest = {
+      warehouseId,
       assigmentId: assignmentId,
-      imageKeys: [],
       specificItems: [],
       genericItems: [],
     }
@@ -616,6 +618,7 @@ function GenericItemsTable({
 
 export function ReturnPage() {
   const [providerId, setProviderId] = useState("")
+  const [warehouseId, setWarehouseId] = useState("")
   const [workerId, setWorkerId] = useState<number | null>(null)
   const [assignmentId, setAssignmentId] = useState<number | null>(null)
   const [category, setCategory] = useState<ReturnCategory | null>(null)
@@ -643,6 +646,11 @@ export function ReturnPage() {
     isLoading: isLoadingProviders,
     isError: isProvidersError,
   } = useGetProviderQuery()
+  const {
+    data: warehouses = [],
+    isLoading: isLoadingWarehouses,
+    isError: isWarehousesError,
+  } = useGetActiveWarehousesQuery()
 
   const {
     data: workers = [],
@@ -678,12 +686,17 @@ export function ReturnPage() {
   const selectedProvider = activeProviders.find(
     (provider) => String(provider.id) === providerId
   )
+  const selectedWarehouseId = warehouseId ? Number(warehouseId) : undefined
+  const selectedWarehouse = warehouses.find(
+    (warehouse) => String(warehouse.id) === warehouseId
+  )
 
   const hasPreparedItems =
     draft.specificItems.length > 0 || draft.genericItems.length > 0
   const blocker = useBlocker(hasPreparedItems)
   const scannerEnabled =
     selectedProviderId !== undefined &&
+    selectedWarehouseId !== undefined &&
     !isIdentifying &&
     !isRegistering
 
@@ -831,6 +844,17 @@ export function ReturnPage() {
     if (nextId === providerId) return
 
     setProviderId(nextId)
+    setWarehouseId("")
+    setWorkerId(null)
+    setAssignmentId(null)
+    resetDownstream()
+  }
+
+  function handleWarehouseChange(nextWarehouseId: string | null) {
+    const nextId = nextWarehouseId ?? ""
+    if (nextId === warehouseId) return
+
+    setWarehouseId(nextId)
     setWorkerId(null)
     setAssignmentId(null)
     resetDownstream()
@@ -1138,6 +1162,8 @@ export function ReturnPage() {
   function addIdentifiedReturnItem(
     result: IdentifyTelecommunicationItemResponse
   ) {
+    setWarehouseId(String(result.warehouseId))
+
     const scannedWorker = workers.find((worker) => worker.id === result.workerId)
     if (!scannedWorker) {
       notifications.error(
@@ -1204,8 +1230,10 @@ export function ReturnPage() {
   async function handleScanCode(rawCode: string) {
     const normalizedCode = rawCode.trim()
 
-    if (selectedProviderId === undefined) {
-      notifications.error("Selecciona un proveedor antes de utilizar el escáner.")
+    if (selectedProviderId === undefined || selectedWarehouseId === undefined) {
+      notifications.error(
+        "Selecciona un proveedor y un almacén antes de utilizar el escáner."
+      )
       return
     }
 
@@ -1227,6 +1255,7 @@ export function ReturnPage() {
       const result = await identifyAssignedItem({
         operationType: "RETURN",
         providerId: selectedProviderId,
+        warehouseId: selectedWarehouseId,
         rawCode: normalizedCode,
       }).unwrap()
 
@@ -1244,14 +1273,18 @@ export function ReturnPage() {
   })
 
   async function handleRegisterReturn() {
-    if (!hasPreparedItems || registeringRef.current) {
+    if (
+      !hasPreparedItems ||
+      selectedWarehouseId === undefined ||
+      registeringRef.current
+    ) {
       return
     }
 
     registeringRef.current = true
     try {
       await registerReturn(
-        buildReturnOperation(draftRef.current)
+        buildReturnOperation(draftRef.current, selectedWarehouseId)
       ).unwrap()
       revokeDraftEvidence(draftRef.current)
       replaceDraft(initialDraft)
@@ -1279,13 +1312,15 @@ export function ReturnPage() {
   const activeStep =
     providerId === ""
       ? 1
-      : workerId === null
+      : warehouseId === ""
         ? 2
-        : assignmentId === null
+        : workerId === null
           ? 3
-          : category === null
+          : assignmentId === null
             ? 4
-            : 5
+            : category === null
+              ? 5
+              : 6
 
   const workflowPanel = (
     <article className="h-fit rounded-xl border bg-card p-3 lg:rounded-none lg:border-0 sm:p-4">
@@ -1300,7 +1335,7 @@ export function ReturnPage() {
             ? "Identificando..."
             : scannerEnabled
               ? "Escáner listo"
-              : "Selecciona proveedor"}
+              : "Selecciona proveedor y almacén"}
         </Badge>
       </header>
 
@@ -1346,6 +1381,55 @@ export function ReturnPage() {
 
           <WorkflowStep
             number={2}
+            title="Almacén"
+            open
+            last={warehouseId === ""}
+          >
+            {warehouseId === "" ? (
+              <Alert className="mb-3 border-primary/20 bg-primary/5 text-primary">
+                <Info />
+                <AlertDescription>
+                  Selecciona el almacén de destino para continuar.
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            <Select
+              value={warehouseId}
+              onValueChange={handleWarehouseChange}
+            >
+              <SelectTrigger
+                className="w-full"
+                disabled={
+                  isLoadingWarehouses ||
+                  isRegistering ||
+                  providerId === "" ||
+                  hasPreparedItems
+                }
+              >
+                <Package className="text-muted-foreground" />
+                <SelectValue placeholder="Selecciona un almacén">
+                  {selectedWarehouse?.name}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent align="start">
+                {warehouses.map((warehouse) => (
+                  <SelectItem key={warehouse.id} value={String(warehouse.id)}>
+                    {warehouse.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {isWarehousesError ? (
+              <Alert variant="destructive" className="mt-2">
+                <Info />
+                <AlertTitle>No se pudieron cargar los almacenes.</AlertTitle>
+              </Alert>
+            ) : null}
+          </WorkflowStep>
+
+          <WorkflowStep
+            number={3}
             title="Trabajador"
             open
             last={workerId === null}
@@ -1366,6 +1450,7 @@ export function ReturnPage() {
                 className="w-full"
                 disabled={
                   isLoadingWorkers || isRegistering || providerId === ""
+                  || warehouseId === ""
                 }
               >
                 <UserRound className="text-muted-foreground" />
@@ -1395,9 +1480,9 @@ export function ReturnPage() {
             ) : null}
           </WorkflowStep>
 
-          {providerId !== "" && workerId !== null ? (
+          {providerId !== "" && warehouseId !== "" && workerId !== null ? (
             <WorkflowStep
-              number={3}
+              number={4}
               title="Asignaciones"
               open
               last={false}
@@ -1422,7 +1507,7 @@ export function ReturnPage() {
               ) : (
                 <>
                   {assignments.length > 0 ? (
-                    <ScrollArea className="h-64 pr-3">
+                    <ScrollArea className="max-h-64 pr-3">
                       <div className="space-y-2">
                         {assignments.map((assignment) => (
                           <AssignmentCard
@@ -1459,7 +1544,7 @@ export function ReturnPage() {
 
           {assignmentId !== null ? (
             <WorkflowStep
-              number={4}
+              number={5}
               title="Categoría"
               open
               last={category === null}
@@ -1526,7 +1611,7 @@ export function ReturnPage() {
           !isDetailError &&
           !detailAccountMismatch ? (
             <WorkflowStep
-              number={5}
+              number={6}
               title={
                 category === "SPECIFIC"
                   ? "Selección de productos"
@@ -1702,7 +1787,11 @@ export function ReturnPage() {
       <Button
         type="button"
         className="mt-4 w-full"
-        disabled={isRegistering || !hasPreparedItems}
+        disabled={
+          isRegistering ||
+          !hasPreparedItems ||
+          selectedWarehouseId === undefined
+        }
         onClick={() => void handleRegisterReturn()}
       >
         {isRegistering ? (

@@ -71,6 +71,7 @@ import {
   useGetProvidersQuery,
   useLazyGetModelsSelectionQuery,
 } from "@/features/inventory/api/modelsApi"
+import { useGetActiveWarehousesQuery } from "@/features/api/warehouseApi"
 import {
   useRegisterEntryMutation,
   type RegisterSpecificEntryItemRequest,
@@ -125,6 +126,14 @@ type ProviderSelectorProps = {
   providers: ProviderResponse[]
   value: string
   selectedProviderName?: string
+  isLoading: boolean
+  isIdentifying: boolean
+  onValueChange: (value: string | null) => void
+}
+
+type WarehouseSelectorProps = {
+  warehouses: { id: number; name: string }[]
+  value: string
   isLoading: boolean
   isIdentifying: boolean
   onValueChange: (value: string | null) => void
@@ -298,6 +307,47 @@ function ProviderSelector({
   )
 }
 
+function WarehouseSelector({
+  warehouses,
+  value,
+  isLoading,
+  isIdentifying,
+  onValueChange,
+}: WarehouseSelectorProps) {
+  const selectedWarehouse = warehouses.find(
+    (warehouse) => String(warehouse.id) === value
+  )
+
+  return (
+    <FieldSet>
+      <legend className="sr-only">Selección de almacén</legend>
+      <Field>
+        <FieldLabel htmlFor="entry-warehouse">Almacén de entrada</FieldLabel>
+        <Select value={value} onValueChange={onValueChange}>
+          <SelectTrigger
+            id="entry-warehouse"
+            className="h-11 w-full"
+            disabled={isLoading || isIdentifying}
+            aria-label="Almacén de entrada"
+          >
+            <Package className="size-4 text-muted-foreground" />
+            <SelectValue placeholder="Selecciona un almacén">
+              {selectedWarehouse?.name}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent align="start">
+            {warehouses.map((warehouse) => (
+              <SelectItem key={warehouse.id} value={String(warehouse.id)}>
+                <span className="font-medium">{warehouse.name}</span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+    </FieldSet>
+  )
+}
+
 function ProductTypeSelector({
   productType,
   modelsLoading,
@@ -336,6 +386,7 @@ function ProductTypeSelector({
 }
 
 function buildRegisterEntryRequest(
+  warehouseId: number,
   specificItems: SpecificEntryDraftItem[],
   genericItems: GenericEntryDraftItem[]
 ): RegisterTelecommunicationsItemsRequest {
@@ -368,6 +419,7 @@ function buildRegisterEntryRequest(
   })
 
   return {
+    warehouseId,
     genericItems: genericItems.map((item) => ({
       modelId: item.modelId,
       quantity: item.quantity,
@@ -385,6 +437,7 @@ function buildRegisterEntryRequest(
 
 type PreparationAreaProps = {
   hasProvider: boolean
+  hasWarehouse: boolean
   hasPendingItems: boolean
   isIdentifying: boolean
   isRegistering: boolean
@@ -399,6 +452,7 @@ type PreparationAreaProps = {
 
 function PreparationArea({
   hasProvider,
+  hasWarehouse,
   hasPendingItems,
   isIdentifying,
   isRegistering,
@@ -492,7 +546,13 @@ function PreparationArea({
           <Button
             type="button"
             className="mt-4 w-full"
-            disabled={!hasPendingItems || isIdentifying || isRegistering}
+            disabled={
+              !hasProvider ||
+              !hasWarehouse ||
+              !hasPendingItems ||
+              isIdentifying ||
+              isRegistering
+            }
             onClick={onRegisterEntry}
           >
             <Package />
@@ -510,6 +570,7 @@ export const EntryPage = () => {
   const { handleError } = useGlobalError()
 
   const [providerId, setProviderId] = useState("")
+  const [warehouseId, setWarehouseId] = useState("")
   const [pendingProviderId, setPendingProviderId] = useState<string | null>(null)
   const [productType, setProductType] = useState<ProductType | null>(null)
   const [selectedModel, setSelectedModel] = useState<FlowModel | null>(null)
@@ -529,6 +590,10 @@ export const EntryPage = () => {
     isLoading: isLoadingProviders,
     isError: isProvidersError
   } = useGetProvidersQuery()
+  const {
+    data: warehouses = [],
+    isLoading: isLoadingWarehouses,
+  } = useGetActiveWarehousesQuery()
 
   const [loadSpecificModels, specificModelsResult] = useLazyGetModelsSelectionQuery()
   const [loadIdentifiers, identifiersResult] = useLazyIdentifiersQuery()
@@ -544,6 +609,11 @@ export const EntryPage = () => {
   const selectedProviderId = selectedProvider?.id
   const selectedProviderName = selectedProvider?.name
   const hasProvider = selectedProviderId !== undefined
+  const selectedWarehouse = warehouses.find(
+    (warehouse) => String(warehouse.id) === warehouseId
+  )
+  const selectedWarehouseId = selectedWarehouse?.id
+  const hasWarehouse = selectedWarehouseId !== undefined
   const hasPendingItems = specificItems.length > 0 || genericItems.length > 0
   const modelsLoading = specificModelsResult.isFetching
 
@@ -551,10 +621,11 @@ export const EntryPage = () => {
 
   const activeStep = (() => {
     if (!hasProvider) return 1
-    if (!productType) return 2
-    if (!selectedModel) return 3
-    if (!selectedIdentifier) return 4
-    return 5
+    if (!hasWarehouse) return 2
+    if (!productType) return 3
+    if (!selectedModel) return 4
+    if (!selectedIdentifier) return 5
+    return 6
   })()
 
   const modelOptions: FlowModel[] = (specificModelsResult.data ?? []).map(
@@ -674,9 +745,13 @@ export const EntryPage = () => {
   async function handleScanCode(rawCode: string) {
     const normalizedCode = rawCode.trim()
 
-    if (selectedProviderId === undefined || !selectedProviderName) {
+    if (
+      selectedProviderId === undefined ||
+      !selectedProviderName ||
+      selectedWarehouseId === undefined
+    ) {
       notifications.error(
-        "Selecciona un proveedor antes de utilizar el escáner."
+        "Selecciona un proveedor y un almacén antes de utilizar el escáner."
       )
       return
     }
@@ -698,6 +773,7 @@ export const EntryPage = () => {
       const result = await identifyProduct({
         operationType: "ENTRY",
         providerId: selectedProviderId,
+        warehouseId: selectedWarehouseId,
         rawCode: normalizedCode,
       }).unwrap()
 
@@ -723,6 +799,7 @@ export const EntryPage = () => {
 
   function applyProviderChange(nextProviderId: string) {
     setProviderId(nextProviderId)
+    setWarehouseId("")
     resetFlow()
   }
 
@@ -743,6 +820,7 @@ export const EntryPage = () => {
   function confirmProviderChange() {
     if (pendingProviderId === null) return
     clearPreparation()
+    setWarehouseId("")
     setProviderId(pendingProviderId)
     setPendingProviderId(null)
   }
@@ -790,6 +868,7 @@ export const EntryPage = () => {
     if (
       !selectedProviderId ||
       !selectedProviderName ||
+      !selectedWarehouseId ||
       !selectedModel ||
       !selectedIdentifier
     )
@@ -817,7 +896,9 @@ export const EntryPage = () => {
       const result = await identifyProductManual({
         operationType: "ENTRY",
         providerId: selectedProviderId,
-        identification: selectedIdentifier.code,
+        warehouseId: selectedWarehouseId,
+        modelId: selectedModel.modelId,
+        identifierId: selectedIdentifier.id,
         unitCode: normalizedUniqueCode,
       }).unwrap()
 
@@ -838,6 +919,7 @@ export const EntryPage = () => {
     if (
       !selectedProviderId ||
       !selectedProviderName ||
+      !selectedWarehouseId ||
       !selectedModel ||
       !selectedIdentifier
     )
@@ -905,7 +987,13 @@ export const EntryPage = () => {
   }
 
   async function handleRegisterEntry() {
+    if (selectedWarehouseId === undefined) {
+      notifications.error("Selecciona un almacén antes de registrar la entrada.")
+      return
+    }
+
     const request = buildRegisterEntryRequest(
+      selectedWarehouseId,
       specificItemsRef.current,
       genericItemsRef.current
     )
@@ -955,7 +1043,28 @@ export const EntryPage = () => {
                 </WorkflowStep>
                 <Collapsible open={hasProvider}>
                   <CollapsibleContent>
-                    <WorkflowStep number={2} title="Tipo de producto" last={!productType}>
+                    <WorkflowStep number={2} title="Almacén" last={!hasWarehouse}>
+                      <WarehouseSelector
+                        warehouses={warehouses}
+                        value={warehouseId}
+                        isLoading={isLoadingWarehouses}
+                        isIdentifying={isIdentifying || isIdentifyingManual}
+                        onValueChange={(nextWarehouseId) => {
+                          setWarehouseId(nextWarehouseId ?? "")
+                          setProductType(null)
+                          setSelectedModel(null)
+                          setSelectedIdentifier(null)
+                          setUniqueCode("")
+                          setGenericQuantity(1)
+                        }}
+                      />
+                    </WorkflowStep>
+                  </CollapsibleContent>
+                </Collapsible>
+
+                <Collapsible open={hasWarehouse}>
+                  <CollapsibleContent>
+                    <WorkflowStep number={3} title="Tipo de producto" last={!productType}>
                       <ProductTypeSelector
                         productType={productType}
                         modelsLoading={modelsLoading}
@@ -968,7 +1077,7 @@ export const EntryPage = () => {
                 <Collapsible open={productType !== null}>
                   <CollapsibleContent>
                     <WorkflowStep
-                      number={3}
+                      number={4}
                       title={
                         productType === "SPECIFIC"
                           ? "Modelo específico"
@@ -1022,7 +1131,7 @@ export const EntryPage = () => {
 
                 <Collapsible open={selectedModel !== null}>
                   <CollapsibleContent>
-                    <WorkflowStep number={4} title="Identificador asociado" last={!selectedIdentifier}>
+                    <WorkflowStep number={5} title="Identificador asociado" last={!selectedIdentifier}>
                       <FieldSet>
                         <legend className="sr-only">
                           Selección de identificador asociado
@@ -1104,7 +1213,7 @@ export const EntryPage = () => {
                 <Collapsible open={selectedIdentifier !== null}>
                   <CollapsibleContent>
                     <WorkflowStep
-                      number={5}
+                      number={6}
                       title={productType === "SPECIFIC"
                           ? "Identificador único de la unidad"
                           : "Cantidad"
@@ -1188,6 +1297,7 @@ export const EntryPage = () => {
 
         <PreparationArea
           hasProvider={hasProvider}
+          hasWarehouse={hasWarehouse}
           hasPendingItems={hasPendingItems}
           isIdentifying={isIdentifying || isIdentifyingManual}
           isRegistering={isRegistering}

@@ -25,6 +25,7 @@ export interface RegisterSpecificEntryUnitRequest {
 }
 
 export interface RegisterTelecommunicationsItemsRequest {
+  warehouseId: number
   genericItems: RegisterGenericEntryItemRequest[]
   specificItems: RegisterSpecificEntryItemRequest[]
 }
@@ -60,6 +61,7 @@ export interface AssignmentSpecificItemRequest {
 
 export interface AssignmentCreateRequest {
   workerId: number
+  warehouseId: number
   notes: string
   imageKeys: string[]
   generalItems: AssignmentGenericItemRequest[]
@@ -81,8 +83,8 @@ export interface ReturnGenericItemRequest {
 
 export interface ReturnTelecommunicationsItemsRequest {
   // The backend DTO intentionally uses this spelling.
+  warehouseId: number
   assigmentId: number
-  imageKeys: string[]
   specificItems: ReturnSpecificItemRequest[]
   genericItems: ReturnGenericItemRequest[]
 }

@@ -3,6 +3,9 @@ export type IdentificationOperationType =
   | "ASSIGNMENT"
   | "RETURN"
   | "EXIT"
+  | "INSTALLATION"
+  | "SHARED_WAREHOUSE"
+  | "BACKPACK"
 
 export type IdentificationProductType = "SPECIFIC" | "GENERIC"
 
@@ -17,13 +20,16 @@ export type IdentificationItemStatus =
 export interface IdentificationRequest {
   operationType: IdentificationOperationType
   providerId: number
+  warehouseId?: number
   rawCode: string
 }
 
 export interface IdentificationManualRequest {
   operationType: IdentificationOperationType
   providerId: number
-  identification: string
+  warehouseId: number
+  modelId: number
+  identifierId: number
   unitCode: string
 }
 
@@ -51,6 +57,7 @@ export interface IdentificationResponse {
   quantity: number | null
   telecommunicationItemId: number | null
   telecommunicationGenericItemId: number | null
+  warehouseId: number | null
 }
 
 export interface IdentifyTelecommunicationItemResponse {
@@ -64,6 +71,8 @@ export interface IdentifyTelecommunicationItemResponse {
   uniqueCodeType: IdentificationUniqueCodeType | null
   modelId: number
   modelName: string
+  warehouseId: number
+  warehouseName: string
   status: IdentificationItemStatus | null
 }
 

@@ -1,6 +1,7 @@
 
 
 import { useNavigate, useLocation } from "react-router-dom"
+import { skipToken } from "@reduxjs/toolkit/query"
 import { Plus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -18,7 +19,11 @@ export function WorkOrderListPage() {
   const provider = (location.state as { provider?: ProviderInventory } | null)?.provider
   const workOrders = useWorkOrderFilters(provider?.id)
   const { data: workers = [], isLoading: isLoadingWorkers } = useGetAssignableWorkersQuery()
-  const { data: taskTypes = [], isLoading: isLoadingTaskTypes } = useGetMovistarWorkOrderTaskTypesQuery()
+  const {
+    data: taskTypesPage,
+    isLoading: isLoadingTaskTypes,
+  } = useGetMovistarWorkOrderTaskTypesQuery(provider?.id ?? skipToken)
+  const taskTypes = taskTypesPage?.content ?? []
 
   const visibleRows = workOrders.rows.filter((row) => {
     const search = workOrders.filters.search.trim().toLowerCase()

@@ -5,7 +5,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useUpdateWorkOrderGeneralInformationMutation } from "@/features/inventory/workorder/api/webWorkOrderApi"
 import type { WorkOrderGeneralInformation } from "@/features/interface/work-orders/general/WorkOrderGeneralInformation"
 import type { WorkOrderReviewStatus } from "@/features/interface/work-orders/types"
@@ -61,14 +60,20 @@ export function WorkOrderGeneralEditDialog({ open, onOpenChange, workOrderId, wo
         <form className="grid gap-3" onSubmit={handleSubmit}>
           <Field>
             <FieldLabel htmlFor="work-order-review-status">Estado de revisión</FieldLabel>
-            <Select value={reviewStatus} onValueChange={(value) => setReviewStatus(value as WorkOrderReviewStatus)}>
-              <SelectTrigger id="work-order-review-status"><SelectValue>{reviewStatusLabels[reviewStatus]}</SelectValue></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="PENDING_REVIEW">Pendiente de revisión</SelectItem>
-                <SelectItem value="VALIDATED">Validada</SelectItem>
-                <SelectItem value="VALIDATED_WITH_OBSERVATIONS">Validada con observaciones</SelectItem>
-              </SelectContent>
-            </Select>
+            <select
+              id="work-order-review-status"
+              value={reviewStatus}
+              onChange={(event) =>
+                setReviewStatus(event.target.value as WorkOrderReviewStatus)
+              }
+              className="flex h-9 w-full rounded-md border border-input bg-input/20 px-3 py-1 text-sm shadow-xs outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+            >
+              {Object.entries(reviewStatusLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
           </Field>
           <Field>
             <FieldLabel htmlFor="work-order-external-number">Número de orden</FieldLabel>

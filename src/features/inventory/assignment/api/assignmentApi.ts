@@ -18,6 +18,7 @@ export interface TelecommunicationItemSelectionResponse {
 export interface AvailableModelItemsParams {
   modelId: number
   page: number
+  warehouseId?: number
 }
 
 export interface SpringPageResponse<T> {
@@ -79,10 +80,10 @@ export const assignmentApi = createApi({
       SpringPageResponse<TelecommunicationItemSelectionResponse>,
       AvailableModelItemsParams
     >({
-      query: ({ modelId, page }) => ({
+      query: ({ modelId, page, warehouseId }) => ({
         url: `/telecommunication-models/${modelId}/available-items`,
         method: "GET",
-        params: { page },
+        params: { page, warehouseId },
       }),
     }),
     getAllModels: builder.query<ModelsResponse[], void>({

@@ -3,7 +3,7 @@ import { baseQueryWithAuth } from "@/api/rtkBaseQuery.ts"
 import type { MovistarWorkOrderSummaryResponse } from "@/features/interface/worker/movistar/response/MovistarWorkOrderSummaryResponse.ts"
 import type { PageResponse } from "@/types/api/page-response.ts"
 import type { GetMovistarWorkOrdersParams } from "@/features/interface/worker/movistar/request/GetMovistarWorkOrdersParams.ts"
-import type { MovistarWorkOrderTaskTypeResponse } from "@/features/interface/worker/movistar/response/MovistarWorkOrderTaskTypeResponse.ts"
+import type { TaskTypeTableResponse } from "@/features/interface/inventory/task-types/TaskTypeTableResponse"
 
 export const movistarWorkOrderApi = createApi({
   reducerPath: "movistarWorkOrderApi",
@@ -11,10 +11,19 @@ export const movistarWorkOrderApi = createApi({
   tagTypes: ["MovistarWorkOrder"],
 
   endpoints: (builder) => ({
-    getMovistarWorkOrderTaskTypes: builder.query<MovistarWorkOrderTaskTypeResponse[], void>({
-      query: () => ({
-        url: "/web/inventory/movistar/work-order/task-types",
+    getMovistarWorkOrderTaskTypes: builder.query<
+      PageResponse<TaskTypeTableResponse>,
+      number
+    >({
+      query: (providerId) => ({
+        url: "/web/inventory/task-types/table",
         method: "GET",
+        params: {
+          providerId,
+          page: 0,
+          size: 100,
+          sort: "name,asc",
+        },
       }),
       providesTags: ["MovistarWorkOrder"],
     }),

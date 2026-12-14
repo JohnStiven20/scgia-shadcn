@@ -62,6 +62,7 @@ import {
 import { InventoryPageHeader } from "@/features/inventory/components"
 import { useInventoryScanner } from "@/features/inventory/entry/hooks/useInventoryScanner"
 import { useGlobalError } from "@/hooks"
+import { useGetActiveWarehousesQuery } from "@/features/api/warehouseApi"
 import {
   useGetAssignableWorkersQuery,
   useGetAvailableModelItemsQuery,
@@ -143,7 +144,8 @@ function collectEvidence(
 }
 
 function buildAssignmentOperation(
-  draft: AssignmentDraft
+  draft: AssignmentDraft,
+  warehouseId: number
 ): MultipartOperation<AssignmentCreateRequest> | null {
   if (!draft.worker) return null
 
@@ -175,6 +177,7 @@ function buildAssignmentOperation(
   return {
     request: {
       workerId: draft.worker.id,
+      warehouseId,
       notes: draft.notes.trim(),
       imageKeys,
       generalItems,
@@ -455,9 +458,16 @@ function GenericModelsBrowser({
   onQuantityChange,
   onAdd,
 }: GenericModelsBrowserProps) {
+  const [modelSearch, setModelSearch] = useState("")
   const selectedIdentifier = identifiers.find(
     (identifier) => String(identifier.id) === selectedIdentifierId
   )
+  const normalizedSearch = modelSearch.trim().toLowerCase()
+  const filteredModels = normalizedSearch
+    ? models.filter((model) =>
+        model.name.toLowerCase().includes(normalizedSearch)
+      )
+    : models
 
   return (
     <section className="mt-3 space-y-3">
@@ -560,20 +570,38 @@ function GenericModelsBrowser({
         </div>
       ) : (
         <div className="space-y-2">
-          {models.map((model) => (
-            <Button
-              key={model.modelId}
-              type="button"
-              variant="outline"
-              className="h-auto justify-between py-3 text-left"
-              onClick={() => onSelectModel(model)}
-            >
-              <span className="min-w-0 truncate">{model.name}</span>
-              <span className="shrink-0 text-xs">
-                {model.availableQuantity ?? 0} disponibles
-              </span>
-            </Button>
-          ))}
+          <InputGroup>
+            <InputGroupAddon>
+              <Search />
+            </InputGroupAddon>
+            <InputGroupInput
+              value={modelSearch}
+              onChange={(event) => setModelSearch(event.target.value)}
+              placeholder="Buscar modelo genérico..."
+              aria-label="Buscar modelo genérico"
+            />
+          </InputGroup>
+
+          {filteredModels.length > 0 ? (
+            filteredModels.map((model) => (
+              <Button
+                key={model.modelId}
+                type="button"
+                variant="outline"
+                className="h-auto justify-between py-3 text-left"
+                onClick={() => onSelectModel(model)}
+              >
+                <span className="min-w-0 truncate">{model.name}</span>
+                <span className="shrink-0 text-xs">
+                  {model.availableQuantity ?? 0} disponibles
+                </span>
+              </Button>
+            ))
+          ) : (
+            <p className="rounded-md border border-dashed px-3 py-4 text-center text-sm text-muted-foreground">
+              No hay modelos que coincidan con la búsqueda.
+            </p>
+          )}
         </div>
       )}
     </section>
@@ -725,6 +753,7 @@ function AvailableItemsBrowser({
 
 export const AssignmentPage = () => {
   const [providerId, setProviderId] = useState("")
+  const [warehouseId, setWarehouseId] = useState("")
   const [productType, setProductType] = useState<ProductType | null>(null)
   const [selectedModel, setSelectedModel] =
     useState<TelecommunicationModelSelectionResponse | null>(null)
@@ -757,6 +786,15 @@ export const AssignmentPage = () => {
     data: providers = [],
     isLoading: isLoadingProviders,
   } = useGetProvidersQuery()
+  const {
+    data: warehouses = [],
+    isLoading: isLoadingWarehouses,
+  } = useGetActiveWarehousesQuery()
+
+  const selectedWarehouse = warehouses.find(
+    (warehouse) => String(warehouse.id) === warehouseId
+  )
+  const selectedWarehouseId = selectedWarehouse?.id
 
   const {
     data: availableItemsPage,
@@ -767,6 +805,7 @@ export const AssignmentPage = () => {
       ? {
           modelId: selectedModel.modelId,
           page: availableItemsPageIndex,
+          warehouseId: selectedWarehouseId,
         }
       : skipToken
   )
@@ -794,10 +833,11 @@ export const AssignmentPage = () => {
     (provider) => String(provider.id) === providerId
   )
   const selectedProviderId = selectedProvider?.id
+  const hasWarehouse = selectedWarehouseId !== undefined
   const modelsLoading = isLoadingSpecificModels || isLoadingGenericModels
 
   async function handleProductTypeChange(nextProductType: ProductType) {
-    if (selectedProviderId === undefined) return
+    if (selectedProviderId === undefined || selectedWarehouseId === undefined) return
 
     setProductType(nextProductType)
     setSelectedModel(null)
@@ -813,12 +853,14 @@ export const AssignmentPage = () => {
           providerId: selectedProviderId,
           modelType: "SPECIFIC",
           operationType: "ASSIGNMENT",
+          warehouseId: selectedWarehouseId,
         }).unwrap()
       } else {
         await loadGenericModels({
           providerId: selectedProviderId,
           modelType: "GENERIC",
           operationType: "ASSIGNMENT",
+          warehouseId: selectedWarehouseId,
         }).unwrap()
       }
     } catch (error) {
@@ -834,7 +876,7 @@ export const AssignmentPage = () => {
     Boolean(draft.notes.trim())
 
   const operationReady = Boolean(
-    draft.worker && selectedProviderId !== undefined
+    draft.worker && selectedProviderId !== undefined && hasWarehouse
   )
 
   const scannerEnabled = operationReady && !isIdentifying && !isRegistering
@@ -917,6 +959,7 @@ export const AssignmentPage = () => {
   }, [hasUnsavedData])
 
   useEffect(() => {
+    setWarehouseId("")
     setProductType(null)
     setSelectedModel(null)
     setSelectedGenericModel(null)
@@ -1082,6 +1125,22 @@ export const AssignmentPage = () => {
   }
 
   function addIdentificationResult(result: IdentificationResponse) {
+    if (
+      result.warehouseId !== null &&
+      selectedWarehouseId !== undefined &&
+      result.warehouseId !== selectedWarehouseId
+    ) {
+      const itemWarehouse = warehouses.find(
+        (warehouse) => warehouse.id === result.warehouseId
+      )
+      const warehouseName = itemWarehouse?.name ?? `#${result.warehouseId}`
+
+      notifications.error(
+        `Lo siento, este producto pertenece al almacén ${warehouseName}.`
+      )
+      return
+    }
+
     if (result.model.productType === "SPECIFIC") {
       if (
         result.telecommunicationItemId === null ||
@@ -1219,6 +1278,7 @@ export const AssignmentPage = () => {
       const result = await identifyProduct({
         operationType: "ASSIGNMENT",
         providerId: selectedProviderId,
+        warehouseId: selectedWarehouseId,
         rawCode: normalizedCode,
       }).unwrap()
       addIdentificationResult(result)
@@ -1400,9 +1460,17 @@ export const AssignmentPage = () => {
   }
 
   async function handleRegisterAssignment() {
-    if (!operationReady || !hasPreparedItems || registeringRef.current) return
+    if (
+      !operationReady ||
+      selectedWarehouseId === undefined ||
+      !hasPreparedItems ||
+      registeringRef.current
+    ) return
 
-    const operation = buildAssignmentOperation(draftRef.current)
+    const operation = buildAssignmentOperation(
+      draftRef.current,
+      selectedWarehouseId
+    )
     if (!operation) {
       notifications.error("Selecciona el trabajador de la asignación.")
       return
@@ -1504,7 +1572,51 @@ export const AssignmentPage = () => {
               </Collapsible>
               <Collapsible open={Boolean(selectedProvider)}>
                 <CollapsibleContent>
-                  <WorkflowStep title="Tipo de producto" number={3} last={!productType}>
+                  <WorkflowStep title="Almacén" number={3} last={!hasWarehouse}>
+                    <label className="min-w-0 text-xs font-medium">
+                      <Select
+                        value={warehouseId}
+                        onValueChange={(value) => {
+                          setWarehouseId(value ?? "")
+                          setProductType(null)
+                          setSelectedModel(null)
+                          setSelectedGenericModel(null)
+                          setSelectedGenericIdentifierId("")
+                          setAvailableItemsPageIndex(0)
+                          setSelectedAvailableItems(new Map())
+                        }}
+                      >
+                        <SelectTrigger
+                          className="mt-1 h-9 w-full min-w-0"
+                          disabled={
+                            isLoadingWarehouses ||
+                            isIdentifying ||
+                            isRegistering
+                          }
+                        >
+                          <Package className="size-4 text-muted-foreground" />
+                          <SelectValue placeholder="Selecciona un almacén">
+                            {selectedWarehouse?.name}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent align="start">
+                          {warehouses.map((warehouse) => (
+                            <SelectItem
+                              key={warehouse.id}
+                              value={String(warehouse.id)}
+                            >
+                              {warehouse.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </label>
+                  </WorkflowStep>
+                </CollapsibleContent>
+              </Collapsible>
+              <Collapsible open={hasWarehouse}>
+                <CollapsibleContent>
+                  <WorkflowStep title="Tipo de producto" number={4} last={!productType}>
                     <FieldSet>
                       <legend className="sr-only">Tipo de producto</legend>
                       <nav
@@ -1546,7 +1658,7 @@ export const AssignmentPage = () => {
               </Collapsible>
               <Collapsible open={productType === "SPECIFIC"}>
                 <CollapsibleContent>
-                  <WorkflowStep title="Selección de productos" number={4} last>
+                  <WorkflowStep title="Selección de productos" number={5} last>
                     {selectedModel ? (
                       <>
                         {isAvailableItemsError ? (
@@ -1608,7 +1720,7 @@ export const AssignmentPage = () => {
               </Collapsible>
               <Collapsible open={productType === "GENERIC"}>
                 <CollapsibleContent>
-                  <WorkflowStep title="Selección de genéricos" number={4} last>
+                  <WorkflowStep title="Selección de genéricos" number={5} last>
                     <GenericModelsBrowser
                       models={genericModels}
                       selectedModel={selectedGenericModel}
