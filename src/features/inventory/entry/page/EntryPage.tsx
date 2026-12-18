@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
+  Camera,
   Info,
   LoaderCircle,
   Package,
@@ -77,7 +78,7 @@ import {
   type RegisterSpecificEntryItemRequest,
   type RegisterTelecommunicationsItemsRequest,
 } from "@/features/inventory/api/operations.service"
-import { InventoryPageHeader } from "../../components"
+import { CameraScannerDialog, InventoryPageHeader } from "../../components"
 import { EntryDraftList } from "../components/EntryDraftList"
 import { useInventoryScanner } from "../hooks/useInventoryScanner"
 import type { GenericEntryDraftItem, SpecificEntryDraftItem } from "../types"
@@ -448,6 +449,7 @@ type PreparationAreaProps = {
   onRemoveGenericItem: (id: string) => void
   onChangeGenericQuantity: (id: string, quantity: number) => void
   onRegisterEntry: () => void
+  onOpenCamera: () => void
 }
 
 function PreparationArea({
@@ -463,6 +465,7 @@ function PreparationArea({
   onRemoveGenericItem,
   onChangeGenericQuantity,
   onRegisterEntry,
+  onOpenCamera,
 }: PreparationAreaProps) {
   return (
     <>
@@ -500,6 +503,21 @@ function PreparationArea({
                   ? "Escáner listo"
                   : "Escáner desactivado"}
             </Badge>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={
+                !hasProvider ||
+                !hasWarehouse ||
+                isIdentifying ||
+                isRegistering
+              }
+              onClick={onOpenCamera}
+              aria-label="Abrir cámara para escanear"
+            >
+              <Camera />
+            </Button>
             <Button
               type="button"
               variant="destructive"
@@ -580,6 +598,7 @@ export const EntryPage = () => {
   const [specificItems, setSpecificItems] = useState<SpecificEntryDraftItem[]>([])
   const [genericItems, setGenericItems] = useState<GenericEntryDraftItem[]>([])
   const [clearDialogOpen, setClearDialogOpen] = useState(false)
+  const [cameraOpen, setCameraOpen] = useState(false)
 
   const identifyingRef = useRef(false)
   const specificItemsRef = useRef<SpecificEntryDraftItem[]>([])
@@ -1308,8 +1327,17 @@ export const EntryPage = () => {
           onRemoveGenericItem={removeGenericItem}
           onChangeGenericQuantity={changeGenericQuantity}
           onRegisterEntry={() => void handleRegisterEntry()}
+          onOpenCamera={() => setCameraOpen(true)}
         />
       </section>
+
+      <CameraScannerDialog
+        open={cameraOpen}
+        onOpenChange={setCameraOpen}
+        onDetected={(code) => void handleScanCode(code)}
+        title="Escanear entrada"
+        description="Apunta la cámara al código del producto que quieres registrar."
+      />
 
       <ConfirmationDialog
         open={clearDialogOpen}

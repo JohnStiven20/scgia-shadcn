@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
+  Camera,
   Info,
   LoaderCircle,
   Package,
@@ -48,7 +49,10 @@ import {
   useRegisterExitMutation,
   type ExitTelecommunicationsItemsRequest,
 } from "@/features/inventory/api/operations.service"
-import { InventoryPageHeader } from "@/features/inventory/components"
+import {
+  CameraScannerDialog,
+  InventoryPageHeader,
+} from "@/features/inventory/components"
 import { useInventoryScanner } from "@/features/inventory/entry/hooks/useInventoryScanner"
 import { useGlobalError } from "@/hooks"
 import { ExitDraftList } from "../components/ExitDraftList"
@@ -256,6 +260,7 @@ function PreparationArea() {
     useState<IdentificationResponse | null>(null)
   const [reason, setReason] = useState("")
   const [clearDialogOpen, setClearDialogOpen] = useState(false)
+  const [cameraOpen, setCameraOpen] = useState(false)
   const draftRef = useRef<ExitDraftItem[]>([])
   const identifyingRef = useRef(false)
   const registeringRef = useRef(false)
@@ -715,6 +720,17 @@ function PreparationArea() {
 
               <Button
                 type="button"
+                variant="outline"
+                className="w-full sm:w-auto"
+                disabled={!hasProvider || isIdentifying || isRegistering}
+                onClick={() => setCameraOpen(true)}
+                aria-label="Abrir cámara para escanear"
+              >
+                <Camera />
+              </Button>
+
+              <Button
+                type="button"
                 variant="destructive"
                 className="w-full border border-red-500 sm:w-auto"
                 disabled={
@@ -826,6 +842,14 @@ function PreparationArea() {
         onReasonChange={setReason}
         onCancel={closeReasonDialog}
         onConfirm={confirmIdentification}
+      />
+
+      <CameraScannerDialog
+        open={cameraOpen}
+        onOpenChange={setCameraOpen}
+        onDetected={(code) => void handleScanCode(code)}
+        title="Escanear salida"
+        description="Apunta la cámara al código del producto que quieres sacar del inventario."
       />
 
       <ConfirmationDialog

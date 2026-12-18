@@ -5,6 +5,7 @@ export interface TelecommunicationSpecificItemHistoryResponse {
 
 export interface TelecommunicationSpecificItemHistoryItem {
   unitCode: string
+  workerName: string
   uniqueCodeType: "MAC" | "SERIAL"
   status: "AVAILABLE" | "ASSIGNED" | "IN_REPAIR" | "RETIRED"
   modelId: number | null

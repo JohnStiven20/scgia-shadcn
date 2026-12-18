@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createColumnHelper, type ReactTable } from "@tanstack/react-table"
 import {
   Archive,
+  Camera,
   CalendarDays,
   Info,
   LoaderCircle,
@@ -81,7 +82,10 @@ import type {
 import { useGetProviderQuery } from "@/features/inventory/api/provider.inventory"
 import { useGetActiveWarehousesQuery } from "@/features/api/warehouseApi"
 import type { IdentifyTelecommunicationItemResponse } from "@/features/interface/identification/types"
-import { InventoryPageHeader } from "@/features/inventory/components"
+import {
+  CameraScannerDialog,
+  InventoryPageHeader,
+} from "@/features/inventory/components"
 import { useGlobalError } from "@/hooks"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { useInventoryScanner } from "@/features/inventory/entry/hooks/useInventoryScanner"
@@ -633,6 +637,7 @@ export function ReturnPage() {
   const [pendingContext, setPendingContext] =
     useState<PendingContextChange | null>(null)
   const [clearDialogOpen, setClearDialogOpen] = useState(false)
+  const [cameraOpen, setCameraOpen] = useState(false)
   const draftRef = useRef(draft)
   const evidenceUrlsRef = useRef(new Set<string>())
   const registeringRef = useRef(false)
@@ -1337,6 +1342,16 @@ export function ReturnPage() {
               ? "Escáner listo"
               : "Selecciona proveedor y almacén"}
         </Badge>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={!scannerEnabled}
+          onClick={() => setCameraOpen(true)}
+          aria-label="Abrir cámara para escanear"
+        >
+          <Camera />
+        </Button>
       </header>
 
       <Stepper value={activeStep} orientation="vertical">
@@ -1864,6 +1879,14 @@ export function ReturnPage() {
         onConfirm={() => {
           if (blocker.state === "blocked") blocker.proceed()
         }}
+      />
+
+      <CameraScannerDialog
+        open={cameraOpen}
+        onOpenChange={setCameraOpen}
+        onDetected={(code) => void handleScanCode(code)}
+        title="Escanear retorno"
+        description="Apunta la cámara al código del producto asignado que quieres devolver."
       />
     </section>
   )

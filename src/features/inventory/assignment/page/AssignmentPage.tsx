@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ArrowLeft,
+  Camera,
   CirclePlus,
   Info,
   LoaderCircle,
@@ -59,13 +60,16 @@ import {
   type MultipartAttachment,
   type MultipartOperation,
 } from "@/features/inventory/api/operations.service"
-import { InventoryPageHeader } from "@/features/inventory/components"
+import {
+  CameraScannerDialog,
+  InventoryPageHeader,
+} from "@/features/inventory/components"
 import { useInventoryScanner } from "@/features/inventory/entry/hooks/useInventoryScanner"
 import { useGlobalError } from "@/hooks"
 import { useGetActiveWarehousesQuery } from "@/features/api/warehouseApi"
 import {
   useGetAssignableWorkersQuery,
-  useGetAvailableModelItemsQuery,
+  useLazyGetAvailableModelItemsQuery,
   type TelecommunicationItemSelectionResponse,
 } from "../api/assignmentApi"
 import { AssignmentDraftList } from "../components/AssignmentDraftList"
@@ -94,7 +98,6 @@ import {
 } from "@/components/data-table/data-table"
 import { createColumnHelper } from "@tanstack/react-table"
 import type { DataTableFeatures } from "@/components/data-table/data-table-features"
-import { skipToken } from "@reduxjs/toolkit/query"
 import { WorkflowStep } from "../../entry/page/EntryPage"
 
 type ConfirmationDialogProps = {
@@ -238,6 +241,7 @@ type AssignmentPreparationAreaProps = {
   onAddGeneralEvidence: (files: File[]) => void
   onRemoveGeneralEvidence: (localId: string) => void
   onRegister: () => void
+  onOpenCamera: () => void
 }
 
 function AssignmentPreparationArea({
@@ -258,6 +262,7 @@ function AssignmentPreparationArea({
   onAddGeneralEvidence,
   onRemoveGeneralEvidence,
   onRegister,
+  onOpenCamera,
 }: AssignmentPreparationAreaProps) {
   const hasPreparedItems =
     draft.specificProducts.length > 0 || draft.consumables.length > 0
@@ -286,6 +291,16 @@ function AssignmentPreparationArea({
               ? "Escáner listo"
               : "Escáner desactivado"}
         </Badge>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={!operationReady || isIdentifying || isRegistering}
+          onClick={onOpenCamera}
+          aria-label="Abrir cámara para escanear"
+        >
+          <Camera />
+        </Button>
         <Button
           type="button"
           variant="destructive"
@@ -408,7 +423,7 @@ function ProductModelsBrowser({
       <DataTable
         data={items}
         columns={createModelsColumns()}
-        renderToolbar={(table) => (
+        renderToolbar={() => (
           <InputGroup>
             <InputGroupAddon>
               <Search />
@@ -628,6 +643,8 @@ type AvailableItemsBrowserProps = {
   pageSize: number
   totalPages: number
   totalElements: number
+  search: string
+  onSearchChange: (value: string) => void
   onPageChange: (page: number) => void
   onToggleItem: (
     item: TelecommunicationItemSelectionResponse,
@@ -646,6 +663,8 @@ function AvailableItemsBrowser({
   pageSize,
   totalPages,
   totalElements,
+  search,
+  onSearchChange,
   onPageChange,
   onToggleItem,
   onBack,
@@ -707,17 +726,14 @@ function AvailableItemsBrowser({
       <DataTable
         data={items}
         columns={columns}
-        renderToolbar={(table) => (
+        renderToolbar={() => (
           <InputGroup>
             <InputGroupAddon>
               <Search />
             </InputGroupAddon>
             <InputGroupInput
-              onChange={(event) =>
-                table
-                  .getColumn("uniqueCode")
-                  ?.setFilterValue(event.target.value)
-              }
+              value={search}
+              onChange={(event) => onSearchChange(event.currentTarget.value)}
               placeholder="Buscar por código único..."
               aria-label="Buscar por código único"
             />
@@ -763,6 +779,15 @@ export const AssignmentPage = () => {
     useState<string | undefined>("")
   const [genericQuantity, setGenericQuantity] = useState(1)
   const [availableItemsPageIndex, setAvailableItemsPageIndex] = useState(0)
+  const [availableItemsSearch, setAvailableItemsSearch] = useState("")
+  const [allAvailableItems, setAllAvailableItems] = useState<
+    TelecommunicationItemSelectionResponse[]
+  >([])
+  const [availableItemsPageSize, setAvailableItemsPageSize] = useState(5)
+  const [availableItemsLoadError, setAvailableItemsLoadError] =
+    useState(false)
+  const [isLoadingAllAvailableItems, setIsLoadingAllAvailableItems] =
+    useState(false)
   const [selectedAvailableItems, setSelectedAvailableItems] = useState<
     Map<number, TelecommunicationItemSelectionResponse>
   >(() => new Map())
@@ -770,6 +795,7 @@ export const AssignmentPage = () => {
   const [pendingSelection, setPendingSelection] =
     useState<PendingSelectionChange | null>(null)
   const [clearDialogOpen, setClearDialogOpen] = useState(false)
+  const [cameraOpen, setCameraOpen] = useState(false)
   const draftRef = useRef(draft)
   const identifyingRef = useRef(false)
   const registeringRef = useRef(false)
@@ -796,19 +822,70 @@ export const AssignmentPage = () => {
   )
   const selectedWarehouseId = selectedWarehouse?.id
 
-  const {
-    data: availableItemsPage,
-    isFetching: isLoadingAvailableItems,
-    isError: isAvailableItemsError,
-  } = useGetAvailableModelItemsQuery(
-    selectedModel
-      ? {
+  const [loadAvailableModelItems] = useLazyGetAvailableModelItemsQuery()
+
+  useEffect(() => {
+    let cancelled = false
+
+    setAvailableItemsPageIndex(0)
+    setAvailableItemsSearch("")
+    setAllAvailableItems([])
+    setAvailableItemsLoadError(false)
+
+    if (!selectedModel || selectedWarehouseId === undefined) {
+      setIsLoadingAllAvailableItems(false)
+      return () => {
+        cancelled = true
+      }
+    }
+
+    setIsLoadingAllAvailableItems(true)
+
+    async function loadAllPages() {
+      try {
+        const firstPage = await loadAvailableModelItems({
           modelId: selectedModel.modelId,
-          page: availableItemsPageIndex,
+          page: 0,
           warehouseId: selectedWarehouseId,
-        }
-      : skipToken
-  )
+        }).unwrap()
+
+        const remainingPages = await Promise.all(
+          Array.from(
+            { length: Math.max(0, firstPage.totalPages - 1) },
+            (_, index) =>
+              loadAvailableModelItems({
+                modelId: selectedModel.modelId,
+                page: index + 1,
+                warehouseId: selectedWarehouseId,
+              }).unwrap()
+          )
+        )
+
+        if (cancelled) return
+
+        const uniqueItems = Array.from(
+          new Map(
+            [firstPage, ...remainingPages]
+              .flatMap((page) => page.content)
+              .map((item) => [item.id, item])
+          ).values()
+        )
+
+        setAvailableItemsPageSize(firstPage.size || 5)
+        setAllAvailableItems(uniqueItems)
+      } catch {
+        if (!cancelled) setAvailableItemsLoadError(true)
+      } finally {
+        if (!cancelled) setIsLoadingAllAvailableItems(false)
+      }
+    }
+
+    void loadAllPages()
+
+    return () => {
+      cancelled = true
+    }
+  }, [loadAvailableModelItems, selectedModel, selectedWarehouseId])
 
   const [
     loadSpecificModels,
@@ -835,6 +912,33 @@ export const AssignmentPage = () => {
   const selectedProviderId = selectedProvider?.id
   const hasWarehouse = selectedWarehouseId !== undefined
   const modelsLoading = isLoadingSpecificModels || isLoadingGenericModels
+  const normalizedAvailableItemsSearch = availableItemsSearch
+    .trim()
+    .toLocaleLowerCase()
+  const filteredAvailableItems = useMemo(
+    () =>
+      normalizedAvailableItemsSearch
+        ? allAvailableItems.filter((item) =>
+            item.uniqueCode
+              .toLocaleLowerCase()
+              .includes(normalizedAvailableItemsSearch)
+          )
+        : allAvailableItems,
+    [allAvailableItems, normalizedAvailableItemsSearch]
+  )
+  const filteredAvailableItemsTotalPages = Math.max(
+    1,
+    Math.ceil(filteredAvailableItems.length / availableItemsPageSize)
+  )
+  const visibleAvailableItems = filteredAvailableItems.slice(
+    availableItemsPageIndex * availableItemsPageSize,
+    (availableItemsPageIndex + 1) * availableItemsPageSize
+  )
+
+  function handleAvailableItemsSearch(value: string) {
+    setAvailableItemsSearch(value)
+    setAvailableItemsPageIndex(0)
+  }
 
   async function handleProductTypeChange(nextProductType: ProductType) {
     if (selectedProviderId === undefined || selectedWarehouseId === undefined) return
@@ -1076,7 +1180,7 @@ export const AssignmentPage = () => {
   }
 
   function addSelectedAvailableItems() {
-    if (!selectedModel || !availableItemsPage) return
+    if (!selectedModel) return
 
     const selectedItems = Array.from(selectedAvailableItems.values())
     const existingItemIds = new Set(
@@ -1661,7 +1765,7 @@ export const AssignmentPage = () => {
                   <WorkflowStep title="Selección de productos" number={5} last>
                     {selectedModel ? (
                       <>
-                        {isAvailableItemsError ? (
+                        {availableItemsLoadError ? (
                           <div className="mt-3 space-y-3">
                             <Button
                               type="button"
@@ -1684,7 +1788,7 @@ export const AssignmentPage = () => {
                           </div>
                         ) : (
                           <AvailableItemsBrowser
-                            items={availableItemsPage?.content ?? []}
+                            items={visibleAvailableItems}
                             selectedItems={selectedAvailableItems}
                             preparedItemIds={
                               new Set(
@@ -1693,13 +1797,13 @@ export const AssignmentPage = () => {
                                 )
                               )
                             }
-                            isLoading={isLoadingAvailableItems}
-                            page={(availableItemsPage?.number ?? 0) + 1}
-                            pageSize={availableItemsPage?.size ?? 10}
-                            totalPages={availableItemsPage?.totalPages ?? 1}
-                            totalElements={
-                              availableItemsPage?.totalElements ?? 0
-                            }
+                            isLoading={isLoadingAllAvailableItems}
+                            page={availableItemsPageIndex + 1}
+                            pageSize={availableItemsPageSize}
+                            totalPages={filteredAvailableItemsTotalPages}
+                            totalElements={filteredAvailableItems.length}
+                            search={availableItemsSearch}
+                            onSearchChange={handleAvailableItemsSearch}
                             onPageChange={(page) =>
                               setAvailableItemsPageIndex(page - 1)
                             }
@@ -1762,8 +1866,17 @@ export const AssignmentPage = () => {
           onAddGeneralEvidence={addGeneralEvidence}
           onRemoveGeneralEvidence={removeGeneralEvidence}
           onRegister={() => void handleRegisterAssignment()}
+          onOpenCamera={() => setCameraOpen(true)}
         />
       </section>
+
+      <CameraScannerDialog
+        open={cameraOpen}
+        onOpenChange={setCameraOpen}
+        onDetected={(code) => void handleScanCode(code)}
+        title="Escanear asignación"
+        description="Apunta la cámara al código del producto que quieres asignar."
+      />
 
       <ConfirmationDialog
         open={clearDialogOpen}

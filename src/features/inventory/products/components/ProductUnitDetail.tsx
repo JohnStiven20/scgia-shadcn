@@ -290,7 +290,7 @@ export function ProductUnitDetail({
             />
             <DetailRow
               label="Trabajador"
-              value={detail.workerName || "Sin asignar"}
+              value={response.item?.workerName || "Sin asignar"}
             />
             <DetailRow
               label="Almacén"

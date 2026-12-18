@@ -102,4 +102,5 @@ export const {
   useGetReturnAssignmentsByAccountQuery,
   useGetReturnAssignmentDetailQuery,
   useGetAvailableModelItemsQuery,
+  useLazyGetAvailableModelItemsQuery,
 } = assignmentApi
