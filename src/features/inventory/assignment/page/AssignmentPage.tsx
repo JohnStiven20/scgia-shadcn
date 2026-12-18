@@ -300,6 +300,7 @@ function AssignmentPreparationArea({
           aria-label="Abrir cámara para escanear"
         >
           <Camera />
+          <span>Escanear</span>
         </Button>
         <Button
           type="button"

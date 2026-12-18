@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import {
   Archive,
+  Camera,
   CheckCircle2,
   ChevronRight,
   CircleAlert,
@@ -41,7 +42,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { TelecommunicationItemModelResponse } from "@/features/interface/models/types/model.types"
 import type { TelecommunicationSpecificItemHistoryResponse } from "@/features/interface/products/telecommunicationSpecificItemHistory"
 import type { TelecommunicationSpecificModelInventorySummaryResponse } from "@/features/interface/products/products.type"
-import { InventoryPageHeader } from "../../components"
+import {
+  CameraScannerDialog,
+  InventoryPageHeader,
+} from "../../components"
 import { useGetSpecificModelInventorySummaryQuery } from "../../api/products.service"
 import { useGetModelCatalogQuery } from "../../api/modelsApi"
 import { useLazyGetTelecommunicationSpecificItemHistoryQuery } from "../../api/telecommunicationSpecificItemHistoryApi"
@@ -286,6 +290,7 @@ export function ProductsPage() {
   const parsedWarehouseId = Number(warehouseIdParam)
   const warehouseId = Number.isInteger(parsedWarehouseId) && parsedWarehouseId > 0 ? parsedWarehouseId : undefined
   const [scannerDialogOpen, setScannerDialogOpen] = useState(false)
+  const [cameraOpen, setCameraOpen] = useState(false)
   const [unitCodeInput, setUnitCodeInput] = useState("")
   const [scannedHistory, setScannedHistory] =
     useState<TelecommunicationSpecificItemHistoryResponse>()
@@ -371,10 +376,20 @@ export function ProductsPage() {
     <section className="flex flex-col gap-6" aria-label="Productos">
       <InventoryPageHeader
         action={
-          <Button type="button" variant="outline" onClick={openScannerDialog}>
-            <ScanLine />
-            Escanear dispositivo
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCameraOpen(true)}
+            >
+              <Camera />
+              Escanear
+            </Button>
+            <Button type="button" variant="ghost" onClick={openScannerDialog}>
+              <ScanLine />
+              Buscar código
+            </Button>
+          </div>
         }
         title="Productos"
         description={warehouseId ? "Consulta los productos disponibles en el almacén seleccionado." : "Consulta productos específicos y consumibles registrados en el inventario."}
@@ -415,6 +430,14 @@ export function ProductsPage() {
       </Tabs>
 
       <WarehouseModelAvailabilityDistribution warehouseId={warehouseId} />
+
+      <CameraScannerDialog
+        open={cameraOpen}
+        onOpenChange={setCameraOpen}
+        onDetected={handleScannerCode}
+        title="Escanear producto"
+        description="Apunta la cámara al código del producto para consultar su historial."
+      />
 
       <Dialog
         open={scannerDialogOpen}

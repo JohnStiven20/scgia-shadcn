@@ -1351,6 +1351,7 @@ export function ReturnPage() {
           aria-label="Abrir cámara para escanear"
         >
           <Camera />
+          <span>Escanear</span>
         </Button>
       </header>
 
