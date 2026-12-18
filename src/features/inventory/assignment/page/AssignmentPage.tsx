@@ -423,7 +423,7 @@ function ProductModelsBrowser({
       <DataTable
         data={items}
         columns={createModelsColumns()}
-        renderToolbar={() => (
+        renderToolbar={(table) => (
           <InputGroup>
             <InputGroupAddon>
               <Search />
@@ -839,12 +839,13 @@ export const AssignmentPage = () => {
       }
     }
 
+    const modelId = selectedModel.modelId
     setIsLoadingAllAvailableItems(true)
 
     async function loadAllPages() {
       try {
         const firstPage = await loadAvailableModelItems({
-          modelId: selectedModel.modelId,
+          modelId,
           page: 0,
           warehouseId: selectedWarehouseId,
         }).unwrap()
@@ -854,7 +855,7 @@ export const AssignmentPage = () => {
             { length: Math.max(0, firstPage.totalPages - 1) },
             (_, index) =>
               loadAvailableModelItems({
-                modelId: selectedModel.modelId,
+                modelId,
                 page: index + 1,
                 warehouseId: selectedWarehouseId,
               }).unwrap()
