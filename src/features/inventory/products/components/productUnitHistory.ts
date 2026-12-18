@@ -5,7 +5,7 @@ import type {
 } from "@/features/interface/products/telecommunicationSpecificItemHistory"
 
 export function extractUnitCode(rawCode: string) {
-  return rawCode.trim().slice(-12)
+  return rawCode.trim()
 }
 
 function getEventTime(event: TelecommunicationSpecificItemHistoryEvent) {

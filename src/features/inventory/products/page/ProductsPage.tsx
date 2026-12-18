@@ -327,11 +327,6 @@ export function ProductsPage() {
       return
     }
 
-    if (normalizedUnitCode.length < 12) {
-      setScanError("El código de unidad debe tener al menos 12 caracteres.")
-      return
-    }
-
     setUnitCodeInput(normalizedUnitCode)
 
     try {
