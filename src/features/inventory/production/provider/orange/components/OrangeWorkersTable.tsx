@@ -63,7 +63,7 @@ export function OrangeWorkersTable({
             ) : workers.length === 0 ? (
               <TableRow><TableCell colSpan={3} className="h-24 text-center text-muted-foreground">No hay trabajadores para este proveedor.</TableCell></TableRow>
             ) : (
-              workers.slice(0, 5).map((worker, index) => (
+              workers.map((worker, index) => (
                 <TableRow
                   key={`${worker.employeeCode}-${index}`}
                   className={onWorkerClick ? "cursor-pointer hover:bg-muted/50" : undefined}
