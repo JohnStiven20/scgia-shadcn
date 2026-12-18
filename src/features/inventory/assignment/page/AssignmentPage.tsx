@@ -241,7 +241,6 @@ type AssignmentPreparationAreaProps = {
   onAddGeneralEvidence: (files: File[]) => void
   onRemoveGeneralEvidence: (localId: string) => void
   onRegister: () => void
-  onOpenCamera: () => void
 }
 
 function AssignmentPreparationArea({
@@ -262,7 +261,6 @@ function AssignmentPreparationArea({
   onAddGeneralEvidence,
   onRemoveGeneralEvidence,
   onRegister,
-  onOpenCamera,
 }: AssignmentPreparationAreaProps) {
   const hasPreparedItems =
     draft.specificProducts.length > 0 || draft.consumables.length > 0
@@ -291,17 +289,6 @@ function AssignmentPreparationArea({
               ? "Escáner listo"
               : "Escáner desactivado"}
         </Badge>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={!operationReady || isIdentifying || isRegistering}
-          onClick={onOpenCamera}
-          aria-label="Abrir cámara para escanear"
-        >
-          <Camera />
-          <span>Escanear</span>
-        </Button>
         <Button
           type="button"
           variant="destructive"
@@ -1601,6 +1588,18 @@ export const AssignmentPage = () => {
       <InventoryPageHeader
         title="Asignaciones"
         description="Prepara las asignaciones de productos."
+        action={
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!operationReady || isIdentifying || isRegistering}
+            onClick={() => setCameraOpen(true)}
+            aria-label="Abrir cámara para escanear"
+          >
+            <Camera />
+            Escanear
+          </Button>
+        }
       />
 
       <section className="flex w-full flex-col gap-4 lg:flex-row lg:items-start">
@@ -1868,7 +1867,6 @@ export const AssignmentPage = () => {
           onAddGeneralEvidence={addGeneralEvidence}
           onRemoveGeneralEvidence={removeGeneralEvidence}
           onRegister={() => void handleRegisterAssignment()}
-          onOpenCamera={() => setCameraOpen(true)}
         />
       </section>
 

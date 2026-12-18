@@ -449,7 +449,6 @@ type PreparationAreaProps = {
   onRemoveGenericItem: (id: string) => void
   onChangeGenericQuantity: (id: string, quantity: number) => void
   onRegisterEntry: () => void
-  onOpenCamera: () => void
 }
 
 function PreparationArea({
@@ -465,7 +464,6 @@ function PreparationArea({
   onRemoveGenericItem,
   onChangeGenericQuantity,
   onRegisterEntry,
-  onOpenCamera,
 }: PreparationAreaProps) {
   return (
     <>
@@ -503,22 +501,6 @@ function PreparationArea({
                   ? "Escáner listo"
                   : "Escáner desactivado"}
             </Badge>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={
-                !hasProvider ||
-                !hasWarehouse ||
-                isIdentifying ||
-                isRegistering
-              }
-              onClick={onOpenCamera}
-              aria-label="Abrir cámara para escanear"
-            >
-              <Camera />
-              <span>Escanear</span>
-            </Button>
             <Button
               type="button"
               variant="destructive"
@@ -1032,6 +1014,22 @@ export const EntryPage = () => {
   return (
     <article className="flex flex-col gap-4" aria-label="Entrada de inventario">
       <InventoryPageHeader
+        action={
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setCameraOpen(true)}
+            disabled={
+              !hasProvider ||
+              !hasWarehouse ||
+              isIdentifying ||
+              isRegistering
+            }
+          >
+            <Camera />
+            Escanear
+          </Button>
+        }
         title="Entrada"
         description="Registra los productos que ingresan al inventario."
       />
@@ -1328,7 +1326,6 @@ export const EntryPage = () => {
           onRemoveGenericItem={removeGenericItem}
           onChangeGenericQuantity={changeGenericQuantity}
           onRegisterEntry={() => void handleRegisterEntry()}
-          onOpenCamera={() => setCameraOpen(true)}
         />
       </section>
 

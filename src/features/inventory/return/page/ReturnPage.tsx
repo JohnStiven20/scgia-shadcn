@@ -1342,17 +1342,6 @@ export function ReturnPage() {
               ? "Escáner listo"
               : "Selecciona proveedor y almacén"}
         </Badge>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={!scannerEnabled}
-          onClick={() => setCameraOpen(true)}
-          aria-label="Abrir cámara para escanear"
-        >
-          <Camera />
-          <span>Escanear</span>
-        </Button>
       </header>
 
       <Stepper value={activeStep} orientation="vertical">
@@ -1825,6 +1814,18 @@ export function ReturnPage() {
       <InventoryPageHeader
         title="Retornos"
         description="Devuelve manualmente los productos asignados a un trabajador."
+        action={
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!scannerEnabled}
+            onClick={() => setCameraOpen(true)}
+            aria-label="Abrir cámara para escanear"
+          >
+            <Camera />
+            Escanear
+          </Button>
+        }
       />
 
       {desktop ? (

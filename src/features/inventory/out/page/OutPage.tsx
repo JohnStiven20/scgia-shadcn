@@ -650,7 +650,23 @@ function PreparationArea() {
   ).size
 
   return (
-    <>
+    <section className="flex flex-col gap-4" aria-label="Salida de inventario">
+      <InventoryPageHeader
+        title="Salida"
+        description="Registra los productos que salen del inventario."
+        action={
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!hasProvider || isIdentifying || isRegistering}
+            onClick={() => setCameraOpen(true)}
+            aria-label="Abrir cámara para escanear"
+          >
+            <Camera />
+            Escanear
+          </Button>
+        }
+      />
       <article className="rounded-xl border bg-card p-3 sm:p-4">
         <header className="mb-4">
           <h2 className="text-lg font-semibold">Área de preparación</h2>
@@ -717,18 +733,6 @@ function PreparationArea() {
                     ? "Escáner listo"
                     : "Escáner desactivado"}
               </Badge>
-
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full sm:w-auto"
-                disabled={!hasProvider || isIdentifying || isRegistering}
-                onClick={() => setCameraOpen(true)}
-                aria-label="Abrir cámara para escanear"
-              >
-                <Camera />
-                <span>Escanear</span>
-              </Button>
 
               <Button
                 type="button"
@@ -886,18 +890,12 @@ function PreparationArea() {
           if (blocker.state === "blocked") blocker.proceed()
         }}
       />
-    </>
+    </section>
   )
 }
 
 export const OutPage = () => {
   return (
-    <section className="flex flex-col gap-4" aria-label="Salida de inventario">
-      <InventoryPageHeader
-        title="Salida"
-        description="Registra los productos que salen del inventario."
-      />
-      <PreparationArea />
-    </section>
+    <PreparationArea />
   )
 }
