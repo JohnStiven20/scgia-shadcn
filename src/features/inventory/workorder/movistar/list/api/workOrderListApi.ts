@@ -5,6 +5,14 @@ import type { PageResponse } from "@/types/api/page-response.ts"
 import type { GetMovistarWorkOrdersParams } from "@/features/interface/worker/movistar/request/GetMovistarWorkOrdersParams.ts"
 import type { TaskTypeTableResponse } from "@/features/interface/inventory/task-types/TaskTypeTableResponse"
 
+export type ExportWorkOrdersParams = {
+  startDate: string
+  endDate: string
+  workerId?: number
+  providerId: number
+  taskTypeId?: number
+}
+
 export const movistarWorkOrderApi = createApi({
   reducerPath: "movistarWorkOrderApi",
   baseQuery: baseQueryWithAuth,
@@ -63,10 +71,26 @@ export const movistarWorkOrderApi = createApi({
         })) ?? []),
       ],
     }),
+    exportWorkOrders: builder.query<Blob, ExportWorkOrdersParams>({
+      query: ({ startDate, endDate, workerId, providerId, taskTypeId }) => ({
+        url: "/inventory/work-orders/export.xlsx",
+        method: "GET",
+        params: {
+          startDate,
+          endDate,
+          providerId,
+          ...(workerId ? { workerId } : {}),
+          ...(taskTypeId ? { taskTypeId } : {}),
+        },
+        timeout: 120000,
+        responseHandler: (response) => response.blob(),
+      }),
+    }),
   }),
 })
 
 export const {
   useGetMovistarWorkOrderTaskTypesQuery,
   useGetMovistarWorkOrdersQuery,
+  useLazyExportWorkOrdersQuery,
 } = movistarWorkOrderApi

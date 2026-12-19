@@ -29,6 +29,14 @@ export type GetWorkOrdersParams = {
   sort?: WorkOrderSort
 }
 
+export type ExportWorkOrdersParams = {
+  startDate?: string
+  endDate?: string
+  workerId?: number
+  providerId?: number
+  taskTypeId?: number
+}
+
 export const workOrderApi = createApi({
   reducerPath: "workOrderApi",
   baseQuery: baseQueryWithAuth,
@@ -69,7 +77,21 @@ export const workOrderApi = createApi({
         })) ?? []),
       ],
     }),
+    exportWorkOrders: builder.query<Blob, ExportWorkOrdersParams>({
+      query: ({ startDate, endDate, workerId, providerId, taskTypeId }) => ({
+        url: "/inventory/work-orders/export.xlsx",
+        method: "GET",
+        params: {
+          ...(startDate ? { startDate } : {}),
+          ...(endDate ? { endDate } : {}),
+          ...(workerId ? { workerId } : {}),
+          ...(providerId ? { providerId } : {}),
+          ...(taskTypeId ? { taskTypeId } : {}),
+        },
+        responseHandler: (response) => response.blob(),
+      }),
+    }),
   }),
 })
 
-export const { useGetWorkOrdersQuery } = workOrderApi
+export const { useGetWorkOrdersQuery, useLazyExportWorkOrdersQuery } = workOrderApi
