@@ -3,7 +3,6 @@ import { Plus } from "lucide-react"
 import { WorkOrdersFilters } from "../components/WorkOrdersFilters"
 import { WorkOrdersTable } from "../components/WorkOrdersTable"
 import { useWorkOrdersPage } from "../hooks/useWorkOrdersPage"
-import { useLazyExportWorkOrdersQuery } from "../api/workOrderApi"
 import { useGetAssignableWorkersQuery } from "../../assignment/api/assignmentApi"
 import { InventoryPageHeader } from "../../components"
 import { Button } from "@/components/ui/button"
@@ -13,8 +12,6 @@ import type { ProviderInventory } from "@/features/interface/provider/base/provi
 export const WorkorderPage = () => {
   const navigate = useNavigate()
   const location = useLocation()
-  const [exportWorkOrders, { isFetching: isExporting }] =
-    useLazyExportWorkOrdersQuery()
   const provider = (location.state as { provider?: ProviderInventory } | null)   ?.provider
   const workOrdersPage = useWorkOrdersPage({ provider })
   const { data: workers = [], isLoading: isLoadingWorkers } =  useGetAssignableWorkersQuery()
