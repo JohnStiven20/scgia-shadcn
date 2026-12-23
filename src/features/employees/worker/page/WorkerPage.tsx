@@ -28,7 +28,6 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
@@ -234,7 +233,7 @@ function PersonalDataForm({
               value={selectedWorkerTypeId}
               name="workerTypeId"
               disabled={!canUpdateEmployee || isSaving || isLoadingWorkerTypes}
-              onValueChange={setSelectedWorkerTypeId}
+              onValueChange={(value) => setSelectedWorkerTypeId(value ?? "")}
             >
               <SelectTrigger id="worker-type" className="w-full">
                 <span>

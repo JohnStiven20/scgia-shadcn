@@ -93,7 +93,7 @@ export function AccountWorkerAssignment({
           </label>
           <Select
             value={selectedWorkerId}
-            onValueChange={setSelectedWorkerId}
+            onValueChange={(value) => setSelectedWorkerId(value ?? "")}
             disabled={
               !canUpdate || isLoadingWorkers || isLoadingAssignedWorker || isSaving
             }
