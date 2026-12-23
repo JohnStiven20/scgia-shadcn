@@ -262,11 +262,6 @@ function CreateEmployeeDialog({
 
     if (!values.firstName.trim()) nextErrors.firstName = "El nombre es obligatorio."
     if (!values.surname.trim()) nextErrors.surname = "Los apellidos son obligatorios."
-    if (!values.dni.trim()) nextErrors.dni = "El DNI es obligatorio."
-    if (!values.email.trim()) nextErrors.email = "El email es obligatorio."
-    if (!values.employeeCode.trim()) {
-      nextErrors.employeeCode = "El codigo de empleado es obligatorio."
-    }
     if (!values.workerTypeId) {
       nextErrors.workerTypeId = "Selecciona un tipo de trabajador."
     }
@@ -382,7 +377,7 @@ function CreateEmployeeDialog({
               />
             </div>
 
-            <div className="grid gap-2 sm:col-span-2">
+            <div className="grid gap-2">
               <Label htmlFor="employee-worker-type">Tipo de trabajador</Label>
               <Select
                 value={values.workerTypeId ? String(values.workerTypeId) : ""}
@@ -393,6 +388,7 @@ function CreateEmployeeDialog({
               >
                 <SelectTrigger
                   id="employee-worker-type"
+                  className="w-full"
                   aria-invalid={Boolean(errors.workerTypeId)}
                 >
                   <span>
@@ -415,19 +411,7 @@ function CreateEmployeeDialog({
               ) : null}
             </div>
 
-            <div className="grid gap-2 sm:col-span-2">
-              <Label htmlFor="employee-observations">Observaciones</Label>
-              <Textarea
-                id="employee-observations"
-                value={values.observations}
-                disabled={loading}
-                onChange={(event) =>
-                  updateValue("observations", event.target.value)
-                }
-              />
-            </div>
-
-            <div className="flex items-center justify-between gap-4 rounded-md border bg-muted/30 px-3 py-2 sm:col-span-2">
+            <div className="flex min-h-20 items-center justify-between gap-4 rounded-md border bg-muted/30 px-3 py-2">
               <div className="grid gap-1">
                 <Label htmlFor="employee-active">Activo</Label>
                 <p className="text-xs text-muted-foreground">
@@ -441,6 +425,19 @@ function CreateEmployeeDialog({
                 onCheckedChange={(checked) => updateValue("active", checked)}
               />
             </div>
+
+            <div className="grid gap-2 sm:col-span-2">
+              <Label htmlFor="employee-observations">Observaciones</Label>
+              <Textarea
+                id="employee-observations"
+                value={values.observations}
+                disabled={loading}
+                onChange={(event) =>
+                  updateValue("observations", event.target.value)
+                }
+              />
+            </div>
+
           </div>
 
           <DialogFooter>

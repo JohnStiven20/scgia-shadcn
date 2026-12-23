@@ -25,7 +25,7 @@ export type AssignWorkerToAccountParams = {
 export const commonApi = createApi({
   reducerPath: "commonApi",
   baseQuery: baseQueryWithAuth,
-  tagTypes: ["WorkerLookup", "AccountLookup"],
+  tagTypes: ["WorkerLookup", "AccountLookup", "AccountWorker"],
   endpoints: (builder) => ({
     findTop5WorkersByNameOrSurname: builder.query<
       WorkerLookupResponse[],
@@ -53,6 +53,15 @@ export const commonApi = createApi({
       }),
       providesTags: ["AccountLookup"],
     }),
+    getAccountWorker: builder.query<AccountLookupResponse | undefined, number>({
+      query: (accountId) => ({
+        url: `/account/${accountId}/worker`,
+        method: "GET",
+      }),
+      providesTags: (_result, _error, accountId) => [
+        { type: "AccountWorker", id: accountId },
+      ],
+    }),
     assignWorkerToAccount: builder.mutation<
       void,
       AssignWorkerToAccountParams
@@ -64,7 +73,10 @@ export const commonApi = createApi({
           workerId,
         },
       }),
-      invalidatesTags: ["AccountLookup"],
+      invalidatesTags: (_result, _error, { accountId }) => [
+        "AccountLookup",
+        { type: "AccountWorker", id: accountId },
+      ],
     }),
   }),
 })
@@ -72,5 +84,6 @@ export const commonApi = createApi({
 export const {
   useFindTop5WorkersByNameOrSurnameQuery,
   useFindTop5AccountsByUsernameQuery,
+  useGetAccountWorkerQuery,
   useAssignWorkerToAccountMutation,
 } = commonApi

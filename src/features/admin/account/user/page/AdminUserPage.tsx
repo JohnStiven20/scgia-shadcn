@@ -1,13 +1,11 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import {
   BadgeCheck,
   CalendarDays,
   KeyRound,
   Laptop,
-  Mail,
   MonitorSmartphone,
-  Moon,
   Save,
   Settings2,
   ShieldCheck,
@@ -36,7 +34,6 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@/components/ui/select"
-import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useNotifications } from "@/components/notifications/NotificationsProvider"
 import { useAuthAccess } from "@/features/auth/hooks/useAuthAccess"
@@ -52,15 +49,10 @@ import {
   useFindAccountRolesByAccountIdQuery,
   useReplaceAccountRolesMutation,
 } from "@/features/api/accountRoleApi"
-import {
-  useFindAccountSettingByAccountIdQuery,
-  useUpdateAccountSettingByAccountIdMutation,
-} from "@/features/api/accountSettingApi"
-import type { AccountSettingUpdateRequest } from "@/features/interface/account-setting/request/account-setting-update-request"
-import type { AccountSetting } from "@/features/interface/account-setting/type/account-setting-base"
 import type { Role } from "@/features/interface/role/type/role-base"
 import type { Account } from "@/features/interface/account/type/account-base"
 import type { TypeAccount } from "@/features/interface/account/enum/type-account"
+import { AccountWorkerAssignment } from "@/features/admin/account/components/AccountWorkerAssignment"
 
 import {
   ACCOUNT_TYPE_LABELS,
@@ -460,149 +452,15 @@ function AccountRolesTab({
 function AccountSettingsTab({
   accountId,
   canUpdateSettings,
-  settings,
-  isLoading,
 }: {
   accountId: number
   canUpdateSettings: boolean
-  settings: AccountSetting | null
-  isLoading: boolean
 }) {
-  const notifications = useNotifications()
-  const { handleError } = useGlobalError()
-  const [updateAccountSettingByAccountId, { isLoading: isSaving }] =
-    useUpdateAccountSettingByAccountIdMutation()
-  const defaultValues = useMemo<AccountSettingUpdateRequest>(
-    () => ({
-      darkMode: settings?.darkMode ?? false,
-      emailNotificationsEnabled: settings?.emailNotificationsEnabled ?? false,
-    }),
-    [settings?.darkMode, settings?.emailNotificationsEnabled]
-  )
-  const [values, setValues] =
-    useState<AccountSettingUpdateRequest>(defaultValues)
-
-  useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
-      setValues(defaultValues)
-    }, 0)
-
-    return () => window.clearTimeout(timeoutId)
-  }, [defaultValues])
-
-  const isDirty =
-    values.darkMode !== defaultValues.darkMode ||
-    values.emailNotificationsEnabled !== defaultValues.emailNotificationsEnabled
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!canUpdateSettings) return
-
-    try {
-      await updateAccountSettingByAccountId({
-        accountId,
-        request: values,
-      }).unwrap()
-      notifications.success("Configuraciones actualizadas correctamente.")
-    } catch (error) {
-      handleError(
-        error,
-        "No se pudieron actualizar las configuraciones de la cuenta."
-      )
-    }
-  }
-
-  if (isLoading) {
-    return (
-      <Card className="border-border/80 py-3 [--card-spacing:--spacing(4)]">
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Cargando configuraciones...
-          </p>
-        </CardContent>
-      </Card>
-    )
-  }
-
   return (
-    <Card className="border-border/80 py-3 [--card-spacing:--spacing(4)]">
-      <CardHeader className="border-b pb-4">
-        <h2 className="text-base font-semibold">Configuraciones de cuenta</h2>
-        <p className="text-xs text-muted-foreground">
-          Preferencias visuales y notificaciones de la cuenta administrativa.
-        </p>
-      </CardHeader>
-      <CardContent>
-        <form className="grid gap-5" onSubmit={handleSubmit}>
-          <div className="grid gap-3 md:grid-cols-2">
-            <label className="flex cursor-pointer items-start justify-between gap-4 rounded-md border bg-card p-4 transition-colors hover:bg-muted/40 has-[[data-slot=switch][data-checked]]:border-blue-200 has-[[data-slot=switch][data-checked]]:bg-blue-50/60">
-              <span className="flex min-w-0 gap-3">
-                <Moon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold">
-                    Modo oscuro
-                  </span>
-                  <span className="mt-1 block text-xs text-muted-foreground">
-                    Activa la preferencia de tema oscuro para esta cuenta.
-                  </span>
-                </span>
-              </span>
-              <Switch
-                checked={values.darkMode}
-                disabled={!canUpdateSettings || isSaving}
-                onCheckedChange={(checked) =>
-                  setValues((current) => ({
-                    ...current,
-                    darkMode: checked,
-                  }))
-                }
-              />
-            </label>
-
-            <label className="flex cursor-pointer items-start justify-between gap-4 rounded-md border bg-card p-4 transition-colors hover:bg-muted/40 has-[[data-slot=switch][data-checked]]:border-blue-200 has-[[data-slot=switch][data-checked]]:bg-blue-50/60">
-              <span className="flex min-w-0 gap-3">
-                <Mail className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold">
-                    Notificaciones por correo
-                  </span>
-                  <span className="mt-1 block text-xs text-muted-foreground">
-                    Permite recibir avisos y actualizaciones por email.
-                  </span>
-                </span>
-              </span>
-              <Switch
-                checked={values.emailNotificationsEnabled}
-                disabled={!canUpdateSettings || isSaving}
-                onCheckedChange={(checked) =>
-                  setValues((current) => ({
-                    ...current,
-                    emailNotificationsEnabled: checked,
-                  }))
-                }
-              />
-            </label>
-          </div>
-
-          {canUpdateSettings ? (
-            <footer className="flex flex-wrap justify-end gap-2 border-t pt-4">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isSaving}
-                onClick={() => setValues(defaultValues)}
-              >
-                Restablecer
-              </Button>
-              <Button type="submit" disabled={!isDirty || isSaving}>
-                <Save />
-                {isSaving ? "Guardando..." : "Guardar configuraciones"}
-              </Button>
-            </footer>
-          ) : null}
-        </form>
-      </CardContent>
-    </Card>
+    <AccountWorkerAssignment
+      accountId={accountId}
+      canUpdate={canUpdateSettings}
+    />
   )
 }
 
@@ -641,10 +499,6 @@ export function AdminUserPage() {
     })
   const [replaceAccountRoles, { isLoading: isSavingRoles }] =
     useReplaceAccountRolesMutation()
-  const { data: accountSetting, isLoading: isLoadingAccountSetting } =
-    useFindAccountSettingByAccountIdQuery(accountId, {
-      skip: !isValidAccountId,
-    })
   const availableRoles = rolesPage?.content ?? []
   const persistedRoleIds = accountRoles.map((role) => role.roleId)
 
@@ -788,8 +642,6 @@ export function AdminUserPage() {
           <AccountSettingsTab
             accountId={account.id}
             canUpdateSettings={canUpdateAccountSettings}
-            settings={accountSetting ?? null}
-            isLoading={isLoadingAccountSetting}
           />
         </TabsContent>
       </Tabs>

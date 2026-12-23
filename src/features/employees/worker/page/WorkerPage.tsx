@@ -8,6 +8,7 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react"
+import { useState } from "react"
 import { Link, useParams } from "react-router-dom"
 
 import {
@@ -33,8 +34,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { useAuthAccess } from "@/features/auth/hooks/useAuthAccess"
 import type { Worker } from "@/features/interface/worker/type/worker.inteface"
+import { useGetWorkerTypesQuery } from "@/features/employees/employee-types/api/workerTypeApi"
+import { useNotifications } from "@/components/notifications/NotificationsProvider"
 
-import { useGetWorkerByIdQuery } from "../api/workerApi"
+import { useGetWorkerByIdQuery, useUpdateWorkerMutation } from "../api/workerApi"
 import { WorkerContractsTab } from "../components/contract/WorkerContractsTab"
 import { WorkerDocumentsTab } from "../components/document/WorkerDocumentsTab"
 import { WorkerSettingsTab } from "../components/settings/WorkerSettingsTab"
@@ -104,15 +107,18 @@ function WorkerProfile({ worker }: { worker: Worker }) {
 function FormField({
   id,
   label,
+  error,
   ...inputProps
 }: React.ComponentProps<typeof Input> & {
   id: string
   label: string
+  error?: string
 }) {
   return (
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} {...inputProps} />
+      <Input id={id} aria-invalid={Boolean(error)} {...inputProps} />
+      {error ? <p className="text-xs text-destructive">{error}</p> : null}
     </div>
   )
 }
@@ -128,10 +134,58 @@ function PersonalDataForm({
   canDeleteEmployee,
   canUpdateEmployee,
 }: PersonalDataFormProps) {
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [updateWorker, { isLoading: isSaving }] = useUpdateWorkerMutation()
+  const { data: workerTypesPage, isLoading: isLoadingWorkerTypes } =
+    useGetWorkerTypesQuery({ page: 0, size: 100, sort: ["name,asc"] })
+  const notifications = useNotifications()
+  const [selectedWorkerTypeId, setSelectedWorkerTypeId] = useState(
+    String(worker.workerTypeId),
+  )
+  const selectedWorkerType = (workerTypesPage?.content ?? []).find(
+    (workerType) => String(workerType.id) === selectedWorkerTypeId,
+  )
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const formData = new FormData(event.currentTarget)
+    const name = String(formData.get("name") ?? "").trim()
+    const surname = String(formData.get("surname") ?? "").trim()
+    const workerTypeId = Number(formData.get("workerTypeId") ?? 0)
+    const nextErrors: Record<string, string> = {}
+
+    if (!name) nextErrors.name = "El nombre es obligatorio."
+    if (!surname) nextErrors.surname = "Los apellidos son obligatorios."
+    if (!workerTypeId) nextErrors.workerTypeId = "Selecciona un tipo de trabajador."
+
+    setErrors(nextErrors)
+    if (Object.keys(nextErrors).length > 0) return
+
+    try {
+      await updateWorker({
+        id: worker.id,
+        request: {
+          name,
+          surname,
+          dni: String(formData.get("dni") ?? "").trim(),
+          email: String(formData.get("email") ?? "").trim(),
+          phone: String(formData.get("phone") ?? "").trim() || null,
+          active: worker.active,
+          observations: String(formData.get("observations") ?? "").trim() || null,
+          employeeCode: String(formData.get("employeeCode") ?? "").trim(),
+          workerTypeId,
+        },
+      }).unwrap()
+      notifications.success("Trabajador actualizado correctamente.")
+    } catch {
+      notifications.error("No se pudo actualizar el trabajador.")
+    }
+  }
+
   return (
     <form
       className="rounded-xl border bg-card p-4 sm:p-5"
-      onSubmit={(event) => event.preventDefault()}
+      onSubmit={(event) => void handleSubmit(event)}
     >
       <fieldset className="grid gap-5">
         <legend className="mb-5 text-base font-semibold">
@@ -146,46 +200,58 @@ function PersonalDataForm({
             name="name"
             label="Nombre"
             defaultValue={worker.name}
-            disabled={!canUpdateEmployee}
+            required
+            disabled={!canUpdateEmployee || isSaving}
+            error={errors.name}
           />
           <FormField
             id="worker-last-name"
             name="surname"
             label="Apellidos"
             defaultValue={worker.surname}
-            disabled={!canUpdateEmployee}
+            required
+            disabled={!canUpdateEmployee || isSaving}
+            error={errors.surname}
           />
           <FormField
             id="worker-dni"
             name="dni"
             label="DNI"
             defaultValue={worker.dni}
-            disabled={!canUpdateEmployee}
+            disabled={!canUpdateEmployee || isSaving}
           />
           <FormField
             id="worker-code"
             name="code"
             label="Codigo de empleado"
             defaultValue={worker.employeeCode}
-            disabled={!canUpdateEmployee}
+            disabled={!canUpdateEmployee || isSaving}
           />
 
           <div className="grid gap-1.5">
             <Label htmlFor="worker-type">Tipo de trabajador</Label>
             <Select
-              defaultValue={String(worker.workerTypeId)}
+              value={selectedWorkerTypeId}
               name="workerTypeId"
-              disabled={!canUpdateEmployee}
+              disabled={!canUpdateEmployee || isSaving || isLoadingWorkerTypes}
+              onValueChange={setSelectedWorkerTypeId}
             >
               <SelectTrigger id="worker-type" className="w-full">
-                <SelectValue placeholder="Selecciona un tipo" />
+                <span>
+                  {selectedWorkerType?.name ?? worker.workerTypeName ?? "Sin tipo"}
+                </span>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={String(worker.workerTypeId)}>
-                  {worker.workerTypeName || "Tipo actual"}
-                </SelectItem>
+                {(workerTypesPage?.content ?? []).map((workerType) => (
+                  <SelectItem key={workerType.id} value={String(workerType.id)}>
+                    {workerType.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
+            {errors.workerTypeId ? (
+              <p className="text-xs text-destructive">{errors.workerTypeId}</p>
+            ) : null}
           </div>
 
           <FormField
@@ -194,7 +260,7 @@ function PersonalDataForm({
             type="email"
             label="Email"
             defaultValue={worker.email}
-            disabled={!canUpdateEmployee}
+            disabled={!canUpdateEmployee || isSaving}
           />
           <FormField
             id="worker-phone"
@@ -203,7 +269,7 @@ function PersonalDataForm({
             label="Telefono"
             defaultValue={worker.phone}
             placeholder="+34 600 123 456"
-            disabled={!canUpdateEmployee}
+            disabled={!canUpdateEmployee || isSaving}
           />
 
           <div className="grid gap-1.5 md:row-span-2">
@@ -214,7 +280,7 @@ function PersonalDataForm({
               defaultValue={worker.observations ?? ""}
               placeholder="Anade informacion relevante..."
               className="min-h-24"
-              disabled={!canUpdateEmployee}
+              disabled={!canUpdateEmployee || isSaving}
             />
           </div>
         </div>
@@ -230,9 +296,9 @@ function PersonalDataForm({
               </Button>
             ) : null}
             {canUpdateEmployee ? (
-              <Button type="submit">
+              <Button type="submit" disabled={isSaving}>
                 <Save />
-                Guardar cambios
+                {isSaving ? "Guardando..." : "Guardar cambios"}
               </Button>
             ) : null}
           </div>
